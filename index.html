@@ -1755,7 +1755,7 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
 
     <div id="gastos-modal" class="modal-overlay sheet-ov" onclick="if(event.target===this)fecharModalGasto()"><div class="sheet"><div class="sheet-grab"></div><div class="sheet-head"><span class="sheet-ic out"><i data-ico="arrow-up-right"></i></span><div class="sheet-tt"><h3>Nova despesa</h3><p>Registre uma saída de dinheiro</p></div><button class="btn-small outline icon-btn" onclick="fecharModalGasto()" aria-label="Fechar"><i data-ico="x"></i></button></div><div class="amount out"><span>R$</span><input type="text" id="gasto-valor" autocomplete="off"></div><label class="fl">Descrição</label><input type="text" id="gasto-desc" class="fld" placeholder="Ex.: Almoço"><label class="fl">Método de pagamento</label><div class="seg" id="gasto-met-seg" style="margin-bottom:14px;"></div><select id="gasto-metodo" style="display:none">
                         <option value="Pix">Pix</option><option value="Débito" data-i18n="Debit">Débito</option><option value="Crédito" data-i18n="Credit">Crédito</option><option value="Dinheiro" data-i18n="Cash">Dinheiro</option>
-                    </select><label class="fl">Categoria</label><div class="chips2" id="gasto-cat-chips"></div><select id="gasto-categoria" style="display:none">
+                    </select><label class="fl">Categoria</label><button type="button" id="gasto-cat-sel" class="cs-field" aria-haspopup="dialog" onclick="abrirCatSheet()"><span class="cs-ic" id="cs-ic"></span><span class="cs-nm" id="cs-nm">Mercado</span><svg class="cs-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="chips2" id="gasto-cat-chips" style="display:none"></div><select id="gasto-categoria" style="display:none">
                         <option value="Mercado" data-i18n="Market">Mercado</option><option value="Lazer" data-i18n="Leisure">Lazer</option><option value="Veículo" data-i18n="Vehicle">Veículo</option><option value="Beleza" data-i18n="Beauty">Beleza</option><option value="Farmácia" data-i18n="Pharmacy">Farmácia</option><option value="Moradia" data-i18n="Housing">Moradia</option><option value="Serviços" data-i18n="Services">Serviços</option><option value="Assinaturas" data-i18n="Subscriptions">Assinaturas</option><option value="Transporte" data-i18n="Transport">Transporte</option><option value="Educação" data-i18n="Education">Educação</option><option value="Saúde" data-i18n="Health">Saúde</option><option value="Outros" data-i18n="Others">Outros</option>
                     </select><div id="gasto-credito-fields" style="display:none; margin-bottom:6px;"><div class="form-row" style="margin-bottom:10px;"><div class="form-group"><label class="fl">Cartão utilizado</label><select id="gasto-cartao" class="fld"></select></div><div class="form-group"><label class="fl">Venc. da fatura</label><input type="date" id="gasto-fatura-venc" class="fld"></div></div><label class="fl">Parcelas</label><input type="number" id="gasto-parcelas" class="fld" placeholder="1 para à vista" min="1" value="1"></div><div class="sheet-actions"><button class="btn-gradient" id="gastos-modal-btn" onclick="addGasto()">Adicionar despesa</button><button class="btn-text" onclick="fecharModalGasto()">Cancelar</button></div></div></div>
 
@@ -6708,6 +6708,57 @@ function atualizarUIPasskey() {
 }
 (function () { const _vl = verificarLogin; verificarLogin = function () { _vl.apply(this, arguments); try { atualizarUIPasskey(); } catch (e) {} }; })();
 atualizarUIPasskey();
+</script>
+<style id="catsel-css">
+.cs-field{width:100%;display:flex;align-items:center;gap:10px;margin-bottom:14px;padding:11px 12px;border-radius:12px;border:1px solid var(--glass-border);background:var(--surface-2);color:var(--text-main);font:inherit;font-size:.92rem;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.cs-field:active{background:rgba(79,134,240,.10)}.cs-field:focus-visible{outline:none;border-color:#4f86f0}
+.cs-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(79,134,240,.14);color:#4f86f0;flex:none}
+.cs-ic svg,.cs-it .cs-ic svg{width:17px;height:17px}.cs-nm{flex:1;font-weight:600}.cs-chev{color:var(--text-muted);flex:none;transition:transform .2s}
+.cs-field.open .cs-chev{transform:rotate(180deg)}
+#cat-modal{position:fixed;inset:0;z-index:2030;display:none;align-items:flex-end;justify-content:center;background:rgba(5,6,9,.62);height:var(--vvh,100%);opacity:0;transition:opacity .2s ease}
+#cat-modal.show{opacity:1}
+#cat-modal .cs-sheet{width:100%;max-width:520px;background:var(--bg-color);border:1px solid var(--glass-border);border-bottom:none;border-radius:22px 22px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(24px);opacity:.6;transition:transform .26s cubic-bezier(.16,1,.3,1),opacity .2s}
+#cat-modal.show .cs-sheet{transform:none;opacity:1}
+html:not([data-theme="light"]) #cat-modal .cs-sheet{background:#0b1342;border-color:rgba(255,255,255,.08)}html[data-theme="light"] #cat-modal .cs-sheet{background:#f7f8f3}
+.cs-grab{width:38px;height:4px;border-radius:4px;background:var(--glass-border);margin:4px auto 12px}
+.cs-title{font-size:.95rem;font-weight:700;margin:0 4px 12px;color:var(--text-main)}
+.cs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cs-it{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 4px 10px;border-radius:14px;border:1px solid transparent;background:var(--surface-2);color:var(--text-muted);font:inherit;font-size:.74rem;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .1s}
+.cs-it:active{transform:scale(.96)}
+.cs-it .cs-ic{background:rgba(127,127,127,.12);color:var(--text-muted)}
+.cs-it.on{border-color:#4f86f0;background:rgba(79,134,240,.12);color:var(--text-main);font-weight:600}
+.cs-it.on .cs-ic{background:rgba(79,134,240,.2);color:#4f86f0}
+@media (prefers-reduced-motion:reduce){#cat-modal,#cat-modal .cs-sheet,.cs-chev{transition:none}}
+</style>
+<div id="cat-modal" role="dialog" aria-modal="true" aria-label="Categoria" onclick="if(event.target===this)fecharCatSheet()"><div class="cs-sheet"><div class="cs-grab"></div><div class="cs-title">Categoria</div><div class="cs-grid" id="cs-grid"></div></div></div>
+<script id="catsel-js">
+(function(){
+  var sel=function(){return document.getElementById('gasto-categoria');};
+  function nome(o){return o.text;}
+  function atualizar(){
+    var c=sel(); if(!c) return; var o=c.options[c.selectedIndex]; if(!o) return;
+    document.getElementById('cs-ic').innerHTML=ico(CAT_ICONE[o.value]||'tag');
+    document.getElementById('cs-nm').textContent=nome(o);
+    document.querySelectorAll('#cs-grid .cs-it').forEach(function(b){var on=b.dataset.v===c.value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  }
+  function montar(){
+    var c=sel(); document.getElementById('cs-grid').innerHTML=Array.from(c.options).map(function(o){
+      return '<button type="button" class="cs-it" data-v="'+o.value+'"><span class="cs-ic">'+ico(CAT_ICONE[o.value]||'tag')+'</span><span>'+nome(o)+'</span></button>';}).join('');
+    document.querySelectorAll('#cs-grid .cs-it').forEach(function(b){b.onclick=function(){c.value=b.dataset.v;sincChips();fecharCatSheet();};});
+    atualizar();
+  }
+  var _s=window.sincChips; window.sincChips=function(){_s.apply(this,arguments);atualizar();};
+  window.abrirCatSheet=function(){
+    var m=document.getElementById('cat-modal'); atualizar(); m.style.display='flex'; void m.offsetWidth; m.classList.add('show');
+    document.getElementById('gasto-cat-sel').classList.add('open');
+  };
+  window.fecharCatSheet=function(){
+    var m=document.getElementById('cat-modal'); m.classList.remove('show'); document.getElementById('gasto-cat-sel').classList.remove('open');
+    setTimeout(function(){if(!m.classList.contains('show'))m.style.display='none';},230);
+  };
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('cat-modal').classList.contains('show'))fecharCatSheet();});
+  window.addEventListener('load',function(){montar();});
+})();
 </script>
 </body>
 </html>
