@@ -881,6 +881,7 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
 
             <p id="login-erro" class="login-erro"></p>
             <button class="btn-gradient" id="login-btn" onclick="processarLogin()" data-i18n="createAccountBtn">Criar Conta e Entrar</button>
+            <button class="btn-gradient" id="passkey-login-btn" type="button" onclick="loginPasskey()" style="display:none; margin-top:12px; background:transparent; border:1px solid var(--glass-border); color:var(--text-main);">🔑 Entrar com passkey</button>
         </div>
     </div>
 
@@ -1231,6 +1232,7 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
                 
                 <button class="btn-gradient" onclick="abrirModalSenha()" style="margin-bottom: 12px; font-size: 0.95rem; padding: 12px; background: transparent; border: 1px solid var(--glass-border); color: var(--text-main);" data-i18n="changePassword">🔑 Alterar Senha</button>
                 <button class="btn-gradient" onclick="abrirModalPin()" style="margin-bottom: 15px; font-size: 0.95rem; padding: 12px; background: transparent; border: 1px solid var(--glass-border); color: var(--text-main);" data-i18n="pinSetup">🔢 Configurar PIN de Acesso</button>
+                <button class="btn-gradient" id="passkey-cfg-btn" type="button" onclick="togglePasskey()" style="margin-bottom: 15px; font-size: 0.95rem; padding: 12px; background: transparent; border: 1px solid var(--glass-border); color: var(--text-main);">🔑 Ativar passkey (Face ID / Touch ID)</button>
                 
                 <div style="border-top: 1px solid var(--glass-border); padding-top: 15px; margin-top: 5px;">
                     <button class="btn-gradient" onclick="sairConta()" style="margin-bottom: 0; font-size: 0.95rem; padding: 12px; background: rgba(238, 93, 104, 0.15); color: var(--danger); border: none;" data-i18n="logout">🚪 Sair da Conta</button>
@@ -2369,7 +2371,7 @@ function restaurarBackup(event) {
     try {
       const b = JSON.parse(e.target.result);
       if (!b || typeof b !== 'object' || !b.version || !b.data || typeof b.data !== 'object') throw 0;
-      const ks = Object.keys(b.data).filter(k => k.startsWith('financas_') && k !== 'financas_password' && k !== 'financas_pin'); if (!ks.length) throw 0;
+      const ks = Object.keys(b.data).filter(k => k.startsWith('financas_') && k !== 'financas_password' && k !== 'financas_pin' && k !== 'financas_passkey'); if (!ks.length) throw 0;
       const n = k => _contar(b.data['financas_' + k]);
       const msg = 'Backup de ' + (b.createdAt ? new Date(b.createdAt).toLocaleDateString('pt-BR') : 'data desconhecida') + ': ' + n('gastos') + ' despesas, ' + n('ganhos_mensal') + ' receitas, ' + n('fixos') + ' contas fixas, ' + n('parcelas') + ' parcelamentos, ' + n('cartoes') + ' cartões, ' + n('investimentos') + ' investimentos, ' + n('metas') + ' metas. Isso SUBSTITUI os dados atuais deste aparelho (senha e PIN não mudam). Uma cópia dos dados atuais será baixada antes.';
       confirmarApp(msg, () => { try { exportarJSON(); } catch (x) {} ks.forEach(k => { const v = b.data[k]; localStorage.setItem(k, (v !== null && typeof v === 'object') ? JSON.stringify(v) : String(v)); }); toastOk('Backup restaurado.'); setTimeout(() => location.reload(), 900); }, 'Restaurar');
@@ -3956,7 +3958,7 @@ window.addEventListener('load', () => {
             let backup = { version: 1, createdAt: new Date().toISOString(), data: {} };
             for(let i = 0; i < localStorage.length; i++) {
                 let key = localStorage.key(i);
-                if(key.startsWith('financas_') && key !== 'financas_password' && key !== 'financas_pin') {
+                if(key.startsWith('financas_') && key !== 'financas_password' && key !== 'financas_pin' && key !== 'financas_passkey') {
                     let val = localStorage.getItem(key);
                     try { backup.data[key] = JSON.parse(val); } catch(e) { backup.data[key] = val; }
                 }
@@ -6374,5 +6376,79 @@ calcularProjecao = function () {
 };
 </script>
 
+<script>// ================= PASSKEY (WebAuthn) — desbloqueio do app com Face ID / Touch ID =================
+// A passkey fica no aparelho (Chaves do iCloud). O Vyra guarda só o ID e a chave PÚBLICA, e confere localmente a assinatura
+// da biometria a cada entrada. A senha e o PIN continuam funcionando como alternativa.
+const _PK_KEY = 'financas_passkey';
+const _pkEnc = u => { let s = ''; new Uint8Array(u).forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const _pkDec = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const r = atob(s), o = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; };
+const _pkRand = n => crypto.getRandomValues(new Uint8Array(n));
+const _pkSha = async d => new Uint8Array(await crypto.subtle.digest('SHA-256', d));
+function passkeySuportado() { return !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && crypto.subtle); }
+function _pkGet() { try { return JSON.parse(localStorage.getItem(_PK_KEY)); } catch (e) { return null; } }
+function passkeyAtiva() { const p = _pkGet(); return !!(p && p.id && p.pk && p.rp === location.hostname); }
+function _derParaRaw(der) {   // assinatura ECDSA DER -> r||s (64 bytes) exigida pelo WebCrypto
+  let i = 2; if (der[1] & 0x80) i += der[1] & 0x7f;
+  const rl = der[i + 1]; let r = der.slice(i + 2, i + 2 + rl); i += 2 + rl;
+  const sl = der[i + 1]; let s = der.slice(i + 2, i + 2 + sl);
+  const fix = x => { while (x.length > 32 && x[0] === 0) x = x.slice(1); const o = new Uint8Array(32); o.set(x, 32 - x.length); return o; };
+  const out = new Uint8Array(64); out.set(fix(r), 0); out.set(fix(s), 32); return out;
+}
+async function ativarPasskey() {
+  if (!passkeySuportado()) throw new Error('sem-suporte');
+  const nome = localStorage.getItem('financas_user') || 'Vyra';
+  const cred = await navigator.credentials.create({ publicKey: {
+    challenge: _pkRand(32), rp: { name: 'Vyra', id: location.hostname },
+    user: { id: _pkRand(16), name: nome, displayName: nome },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
+    attestation: 'none', timeout: 60000 } });
+  const spki = cred.response.getPublicKey && cred.response.getPublicKey();
+  if (!spki) throw new Error('sem-chave');
+  localStorage.setItem(_PK_KEY, JSON.stringify({ id: _pkEnc(cred.rawId), pk: _pkEnc(spki), rp: location.hostname, criada: Date.now() }));
+}
+async function _verificarPasskey() {
+  const p = _pkGet(); if (!p) throw new Error('sem-passkey');
+  const challenge = _pkRand(32);
+  const a = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: _pkDec(p.id) }], userVerification: 'required', timeout: 60000 } });
+  const r = a.response, cd = JSON.parse(new TextDecoder().decode(r.clientDataJSON)), ad = new Uint8Array(r.authenticatorData);
+  if (cd.type !== 'webauthn.get' || cd.challenge !== _pkEnc(challenge) || cd.origin !== location.origin) throw new Error('invalida');
+  const rpHash = await _pkSha(new TextEncoder().encode(location.hostname));
+  for (let i = 0; i < 32; i++) if (ad[i] !== rpHash[i]) throw new Error('invalida');
+  if (!(ad[32] & 1) || !(ad[32] & 4)) throw new Error('sem-biometria');   // presença + verificação do usuário
+  const dados = new Uint8Array(ad.length + 32); dados.set(ad, 0); dados.set(await _pkSha(r.clientDataJSON), ad.length);
+  const chave = await crypto.subtle.importKey('spki', _pkDec(p.pk), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  if (!(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, chave, _derParaRaw(new Uint8Array(r.signature)), dados))) throw new Error('invalida');
+}
+async function loginPasskey() {
+  const err = document.getElementById('login-erro');
+  try {
+    await _verificarPasskey();
+    sessionStorage.setItem('financas_authenticated', 'true'); err.innerText = ''; verificarLogin();
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') return;   // o usuário cancelou
+    err.innerText = 'Não foi possível entrar com a passkey. Use a senha ou o PIN.';
+  }
+}
+async function togglePasskey() {
+  try {
+    if (passkeyAtiva()) { if (!confirm('Remover a passkey deste aparelho? Você continuará entrando com senha ou PIN.')) return; localStorage.removeItem(_PK_KEY); toastOk('Passkey removida.'); }
+    else { await ativarPasskey(); toastOk('Passkey ativada. Na próxima vez, entre com Face ID.'); }
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') return;
+    toastOk(e && e.message === 'sem-suporte' ? 'Este navegador não suporta passkeys (use HTTPS e o app instalado).' : 'Não foi possível ativar a passkey neste aparelho.');
+  }
+  atualizarUIPasskey();
+}
+function atualizarUIPasskey() {
+  const ok = passkeySuportado(), ativa = ok && passkeyAtiva();
+  const lb = document.getElementById('passkey-login-btn');
+  if (lb) lb.style.display = (ativa && localStorage.getItem('financas_password') && !sessionStorage.getItem('financas_authenticated')) ? 'block' : 'none';
+  const cb = document.getElementById('passkey-cfg-btn');
+  if (cb) { cb.style.display = ok ? 'block' : 'none'; cb.innerText = ativa ? '🔑 Passkey ativada (toque para remover)' : '🔑 Ativar passkey (Face ID / Touch ID)'; }
+}
+(function () { const _vl = verificarLogin; verificarLogin = function () { _vl.apply(this, arguments); try { atualizarUIPasskey(); } catch (e) {} }; })();
+atualizarUIPasskey();
+</script>
 </body>
 </html>
