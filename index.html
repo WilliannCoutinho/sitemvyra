@@ -945,10 +945,13 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
                 <div class="an-cell"><span id="an-saldo-lbl">Saldo disponível</span><b id="an-saldo-w">R$ <span id="an-saldo">0,00</span></b></div>
                 <div class="an-cell" id="an-inv-wrap"><span>Investido no mês</span><b>R$ <span id="an-inv">0,00</span></b></div>
             </div>
+            <div class="an-sec"><h3>Saúde financeira</h3></div>
+            <div id="an-saude"></div>
             <div class="an-sec"><h3>Orçamento mensal</h3><button class="btn-link" onclick="abrirEditarOrcamento()">Editar</button></div>
             <div id="an-orc"></div>
             <div class="an-sec"><h3>Gastos por categoria</h3><button class="btn-link" id="an-cats-btn" onclick="anToggleCats()"></button></div>
             <div id="an-cats"></div>
+            <button class="btn-gradient" type="button" onclick="exportarRelatorio()" style="margin:16px 0 8px; font-size:0.95rem; padding:12px; background:transparent; border:1px solid var(--glass-border); color:var(--text-main);">📄 Exportar relatório do mês (PDF)</button>
             <div style="margin-top:26px;"><!-- NOVA SEÇÃO: INSIGHTS INTELIGENTES -->
             <div class="glass" style="padding: 20px; margin-bottom: 20px; display: none;" id="dash-insights-container">
                 <div class="section-header" style="margin-top: 0; margin-bottom: 15px;">
@@ -1714,11 +1717,11 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
         <div id="ganho-modo-wrap"><label class="fl">Situação</label><div class="seg" id="ganho-modo" style="margin-bottom:14px;"><button type="button" data-v="rec" class="on" onclick="setGanhoModo('rec')">Já recebi</button><button type="button" data-v="prev" onclick="setGanhoModo('prev')">Vou receber</button></div></div>
         <div id="ganho-prev-campos" style="display:none;"><label class="fl">Data prevista de recebimento</label><input type="date" id="ganho-prev-data" class="fld"><label class="fl">Categoria</label><select id="ganho-prev-cat" class="fld"></select><label class="fl">Observações (opcional)</label><input type="text" id="ganho-prev-obs" class="fld"></div><div class="sheet-actions"><button class="btn-gradient" id="ganhos-modal-btn" onclick="salvarGanho()">Adicionar receita</button><button class="btn-text" onclick="fecharModalGanhos()">Cancelar</button></div></div></div>
 
-    <div id="gastos-modal" class="modal-overlay sheet-ov" onclick="if(event.target===this)fecharModalGasto()"><div class="sheet"><div class="sheet-grab"></div><div class="sheet-head"><span class="sheet-ic out"><i data-ico="arrow-up-right"></i></span><div class="sheet-tt"><h3>Nova despesa</h3><p>Registre uma saída de dinheiro</p></div><button class="btn-small outline icon-btn" onclick="fecharModalGasto()" aria-label="Fechar"><i data-ico="x"></i></button></div><div class="amount out"><span>R$</span><input type="text" id="gasto-valor" autocomplete="off"></div><label class="fl">Descrição</label><input type="text" id="gasto-desc" class="fld" placeholder="Ex.: Almoço"><label class="fl">Método de pagamento</label><div class="seg" id="gasto-met-seg" style="margin-bottom:14px;"></div><select id="gasto-metodo" style="display:none">
+    <div id="gastos-modal" class="modal-overlay sheet-ov" onclick="if(event.target===this)fecharModalGasto()"><div class="sheet"><div class="sheet-grab"></div><div class="sheet-head"><span class="sheet-ic out"><i data-ico="arrow-up-right"></i></span><div class="sheet-tt"><h3>Nova despesa</h3><p>Registre uma saída de dinheiro</p></div><button class="btn-small outline icon-btn" onclick="fecharModalGasto()" aria-label="Fechar"><i data-ico="x"></i></button></div><label class="fl">Entrada rápida</label><div style="display:flex;gap:8px;margin-bottom:14px;"><input type="text" id="gasto-rapido" class="fld" style="margin-bottom:0;flex:1;" placeholder="Ex.: mercado 45,90 ontem" enterkeyhint="go" onkeydown="if(event.key==='Enter'){event.preventDefault();preencherRapido();}"><button type="button" class="btn-small outline" onclick="preencherRapido()">Preencher</button></div><div class="amount out"><span>R$</span><input type="text" id="gasto-valor" autocomplete="off"></div><label class="fl">Descrição</label><input type="text" id="gasto-desc" class="fld" placeholder="Ex.: Almoço"><label class="fl">Método de pagamento</label><div class="seg" id="gasto-met-seg" style="margin-bottom:14px;"></div><select id="gasto-metodo" style="display:none">
                         <option value="Pix">Pix</option><option value="Débito" data-i18n="Debit">Débito</option><option value="Crédito" data-i18n="Credit">Crédito</option><option value="Dinheiro" data-i18n="Cash">Dinheiro</option>
                     </select><label class="fl">Categoria</label><div class="chips2" id="gasto-cat-chips"></div><select id="gasto-categoria" style="display:none">
                         <option value="Mercado" data-i18n="Market">Mercado</option><option value="Lazer" data-i18n="Leisure">Lazer</option><option value="Veículo" data-i18n="Vehicle">Veículo</option><option value="Beleza" data-i18n="Beauty">Beleza</option><option value="Farmácia" data-i18n="Pharmacy">Farmácia</option><option value="Moradia" data-i18n="Housing">Moradia</option><option value="Serviços" data-i18n="Services">Serviços</option><option value="Assinaturas" data-i18n="Subscriptions">Assinaturas</option><option value="Transporte" data-i18n="Transport">Transporte</option><option value="Educação" data-i18n="Education">Educação</option><option value="Saúde" data-i18n="Health">Saúde</option><option value="Outros" data-i18n="Others">Outros</option>
-                    </select><div id="gasto-credito-fields" style="display:none; margin-bottom:6px;"><div class="form-row" style="margin-bottom:10px;"><div class="form-group"><label class="fl">Cartão utilizado</label><select id="gasto-cartao" class="fld"></select></div><div class="form-group"><label class="fl">Venc. da fatura</label><input type="date" id="gasto-fatura-venc" class="fld"></div></div><label class="fl">Parcelas</label><input type="number" id="gasto-parcelas" class="fld" placeholder="1 para à vista" min="1" value="1"></div><div class="sheet-actions"><button class="btn-gradient" id="gastos-modal-btn" onclick="addGasto()">Adicionar despesa</button><button class="btn-text" onclick="fecharModalGasto()">Cancelar</button></div></div></div>
+                    </select><div id="gasto-credito-fields" style="display:none; margin-bottom:6px;"><div class="form-row" style="margin-bottom:10px;"><div class="form-group"><label class="fl">Cartão utilizado</label><select id="gasto-cartao" class="fld"></select></div><div class="form-group"><label class="fl">Venc. da fatura</label><input type="date" id="gasto-fatura-venc" class="fld"></div></div><label class="fl">Parcelas</label><input type="number" id="gasto-parcelas" class="fld" placeholder="1 para à vista" min="1" value="1"></div><label class="fl">Data</label><input type="date" id="gasto-data" class="fld"><label class="fl">Tags (opcional)</label><input type="text" id="gasto-tags" class="fld" placeholder="#casa #viagem" autocapitalize="off"><div class="sheet-actions"><button class="btn-gradient" id="gastos-modal-btn" onclick="addGasto()">Adicionar despesa</button><button class="btn-text" onclick="fecharModalGasto()">Cancelar</button></div></div></div>
 
     <!-- MODAL RECORRENTE -->
     <div id="recorrente-modal" class="modal-overlay" style="z-index: 2010;">
@@ -2213,10 +2216,10 @@ function renderizarPlanejar() {
 function abrirBusca() { document.getElementById('busca-modal').style.display = 'flex'; setTimeout(() => document.getElementById('busca-input').focus(), 60); buscar(); }
 function fecharBusca() { document.getElementById('busca-modal').style.display = 'none'; }
 function buscar() {
-  const q = document.getElementById('busca-input').value.trim().toLowerCase(), box = document.getElementById('busca-resultados');
+  const q = document.getElementById('busca-input').value.trim().toLowerCase().replace(/^#/, ''), box = document.getElementById('busca-resultados');
   if (q.length < 2) { box.innerHTML = '<p class="bs-vazio">Digite ao menos 2 letras para buscar.</p>'; return; }
   const has = (...v) => v.join(' ').toLowerCase().includes(q), g = [];
-  const mv = obterHistoricoMixado().filter(m => has(m.desc, m.categoria, m.metodo)).slice(0, 6).map(m => ({ ic: CAT_ICONE[m.categoria] || 'tag', t: m.desc, s: (t(m.categoria) || m.categoria) + ' · ' + m.data, v: 'R$ ' + fmtBR(m.valor), a: "irBusca('mov')" }));
+  const mv = obterHistoricoMixado().filter(m => has(m.desc, m.categoria, m.metodo, (m.tags || []).join(' '))).slice(0, 6).map(m => ({ ic: CAT_ICONE[m.categoria] || 'tag', t: m.desc, s: (t(m.categoria) || m.categoria) + ' · ' + m.data, v: 'R$ ' + fmtBR(m.valor), a: "irBusca('mov')" }));
   const fx = despesasFixas.filter(f => has(f.nome, f.categoria)).map(f => ({ ic: 'repeat', t: f.nome, s: 'Conta fixa · venc. dia ' + f.vencimento, v: 'R$ ' + fmtBR(f.valor), a: "irBusca('fixo')" }));
   const pc = parcelamentos.filter(p => has(p.desc)).map(p => ({ ic: 'layers', t: p.desc, s: p.pagas + ' de ' + p.qtd + ' parcelas pagas', v: 'R$ ' + fmtBR(p.total), a: "irBusca('parc')" }));
   const ct = cartoes.filter(c => has(c.nome)).map(c => ({ ic: 'credit-card', t: c.nome, s: 'Venc. dia ' + c.diaVencimento, v: 'R$ ' + fmtBR(c.limiteTotal), a: "irBusca('cartao'," + c.id + ")" }));
@@ -2612,7 +2615,7 @@ function _enviar(btnId, fn) {
 function addGasto() {
   if (!(parseFloat(document.getElementById('gasto-valor').value) > 0)) return _inval('gasto-valor');
   if (!document.getElementById('gasto-desc').value.trim()) return _inval('gasto-desc');
-  _enviar('gastos-modal-btn', () => { const n = gastos.length; _addGastoOrig(); if (gastos.length > n) toastOk('Despesa registrada.'); });
+  _enviar('gastos-modal-btn', () => { const n = gastos.length; _addGastoOrig(); if (gastos.length > n) { aplicarTagsNovos(gastos.length - n); toastOk('Despesa registrada.'); } });
 }
 window.addEventListener('load', () => {
   ['ganho-valor', 'gasto-valor'].forEach(i => mascararMoeda(document.getElementById(i)));
@@ -2629,7 +2632,7 @@ function _mesLabel(k) { const p = k.split('-'); return _MESES[parseInt(p[1]) - 1
 function _mvKey(m) { return m._dataObj.getFullYear() + '-' + String(m._dataObj.getMonth() + 1).padStart(2, '0'); }
 function _mvItens() { return obterHistoricoMixado(); }
 function _mvFiltrar() {
-  const q = MV.q.trim().toLowerCase();
+  const q = MV.q.trim().toLowerCase().replace(/^#/, '');
   const l = _mvItens().filter(m => {
     if (MV.tipo === 'receitas' && m._tipoObj !== 'entrada') return false;
     if (MV.tipo === 'despesas' && m._tipoObj !== 'gasto') return false;
@@ -2639,7 +2642,7 @@ function _mvFiltrar() {
     if (MV.met !== 'todas' && m.metodo !== MV.met) return false;
     if (q) {
       const ct = m.cartaoId ? ((cartoes.find(c => c.id === m.cartaoId) || {}).nome || '') : '';
-      if (!(m.desc + ' ' + (m.categoria || '') + ' ' + (t(m.categoria) || '') + ' ' + ((m.metodo && m.metodo !== 'N/A') ? m.metodo : '') + ' ' + ct).toLowerCase().includes(q)) return false;
+      if (!(m.desc + ' ' + (m.categoria || '') + ' ' + (t(m.categoria) || '') + ' ' + ((m.metodo && m.metodo !== 'N/A') ? m.metodo : '') + ' ' + ct + ' ' + (m.tags || []).join(' ')).toLowerCase().includes(q)) return false;
     }
     return true;
   });
@@ -2701,7 +2704,7 @@ function abrirMov(src, id) {
   const R = (l, x) => x ? '<div class="mv-det-row"><span>' + l + '</span><b>' + escHtml(x) + '</b></div>' : '';
   const ct = m.cartaoId ? ((cartoes.find(c => c.id === m.cartaoId) || {}).nome || '') : '';
   document.getElementById('md-rows').innerHTML = R('Categoria', t(m.categoria) || m.categoria) + R(src === 'ganho' ? 'Competência' : 'Data', src === 'ganho' ? m._dataObj.toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' }) : m.data)
-    + R('Forma de pagamento', (m.metodo && m.metodo !== 'N/A') ? m.metodo : '') + R('Cartão', ct) + R('Vencimento da fatura', m.dataVencimento || '') + R('Situação', m.statusPagamento === 'pago' ? 'Pago' : (m.statusPagamento === 'pendente' ? 'Pendente' : ''));
+    + R('Tags', (m.tags || []).map(x => '#' + x).join(' ')) + R('Forma de pagamento', (m.metodo && m.metodo !== 'N/A') ? m.metodo : '') + R('Cartão', ct) + R('Vencimento da fatura', m.dataVencimento || '') + R('Situação', m.statusPagamento === 'pago' ? 'Pago' : (m.statusPagamento === 'pendente' ? 'Pendente' : ''));
   let nota = '', ed = false, del = false;
   if (src === 'ganho') ed = del = !!g;
   else if (src === 'gasto' && g) {
@@ -5086,7 +5089,7 @@ localStorage.setItem('financas_cartoes',JSON.stringify(cartoes));renderizarCarto
             const v = parseFloat(document.getElementById('gasto-valor').value); 
             const met = document.getElementById('gasto-metodo').value;
             const cat = document.getElementById('gasto-categoria').value;
-            let dataCompra = toPtBrString(new Date());
+            let dataCompra = _dataCompraForm();
 
             if(!d || isNaN(v) || v<=0) return alert("Preencha a descrição e o valor."); 
             
@@ -6449,6 +6452,170 @@ function atualizarUIPasskey() {
 }
 (function () { const _vl = verificarLogin; verificarLogin = function () { _vl.apply(this, arguments); try { atualizarUIPasskey(); } catch (e) {} }; })();
 atualizarUIPasskey();
+</script>
+<style>
+#relatorio-print { display: none; }
+@media print {
+  body > *:not(#relatorio-print) { display: none !important; }
+  #relatorio-print { display: block !important; color: #000; background: #fff; font: 12px/1.4 -apple-system, Helvetica, Arial, sans-serif; padding: 8px; }
+  #relatorio-print h1 { font-size: 18px; margin: 0 0 2px; } #relatorio-print h2 { font-size: 14px; margin: 16px 0 6px; }
+  #relatorio-print table { width: 100%; border-collapse: collapse; } #relatorio-print th, #relatorio-print td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ccc; }
+  #relatorio-print .n, #relatorio-print th.n { text-align: right; white-space: nowrap; } #relatorio-print i { color: #555; }
+}
+</style>
+<script>// ================= RECURSOS NOVOS: entrada rápida, tags, saúde financeira e relatório =================
+// ---- Entrada rápida: interpreta frases como "mercado 45,90 ontem débito #casa" (tudo local, sem IA e sem rede) ----
+function _rSemAcento(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+const _R_CATS = [
+  ['Mercado', /supermercado|mercado|padaria|acougue|hortifruti|feira|atacadao|sacolao/],
+  ['Transporte', /uber|99pop|taxi|onibus|metro|passagem|bilhete|pedagio|estacionamento/],
+  ['Veículo', /gasolina|combustivel|etanol|posto|oficina|mecanico|ipva|seguro auto|lavagem|pneu/],
+  ['Farmácia', /farmacia|remedio|drogaria|medicamento/],
+  ['Saúde', /medico|consulta|exame|dentista|hospital|plano de saude|psicolog|terapia/],
+  ['Assinaturas', /netflix|spotify|disney|prime|youtube|assinatura|icloud|hbo|max\b|globoplay|deezer/],
+  ['Moradia', /aluguel|condominio|luz|energia|agua|internet|gas\b|iptu|reforma|conserto/],
+  ['Educação', /escola|faculdade|curso|mensalidade|livro|material escolar/],
+  ['Beleza', /salao|cabelo|barbeiro|barbearia|manicure|estetica|perfume|maquiagem/],
+  ['Lazer', /restaurante|almoco|jantar|lanche|pizza|hamburguer|ifood|bar\b|cinema|show|ingresso|viagem|hotel|jogo|churrasco|cafe|sorvete/],
+  ['Serviços', /servico|encanador|eletricista|diarista|lavanderia|cartorio|taxa/],
+];
+function _rValor(tok) {
+  tok = tok.replace(/^r\$\s*/i, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(tok)) return parseFloat(tok.replace(/\./g, '').replace(',', '.'));
+  return parseFloat(tok.replace(',', '.'));
+}
+function parseEntradaRapida(texto, hoje) {
+  hoje = hoje || new Date(); const r = { valor: null, desc: '', data: null, metodo: null, categoria: null, tags: [], parcelas: null };
+  let s = ' ' + String(texto || '').trim() + ' ';
+  s = s.replace(/#([\p{L}\p{N}_-]+)/gu, (_, t) => { r.tags.push(t.toLowerCase()); return ' '; });
+  const sa = () => _rSemAcento(s);
+  // parcelas: "3x", "em 3 vezes"
+  let m = /\b(?:em\s+)?(\d{1,2})\s*(?:x|vezes)\b/i.exec(s);
+  if (m) { r.parcelas = parseInt(m[1]); s = s.replace(m[0], ' '); }
+  // data
+  const d0 = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const mk = (a, mm, dd) => { const x = new Date(a, mm, dd); return (x.getMonth() === mm && x.getDate() === dd) ? x : null; };
+  if ((m = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(s))) {
+    let a = m[3] ? parseInt(m[3]) : d0.getFullYear(); if (a < 100) a += 2000;
+    const x = mk(a, parseInt(m[2]) - 1, parseInt(m[1])); if (x) { r.data = x; s = s.replace(m[0], ' '); }
+  } else if (/\banteontem\b/i.test(sa())) { r.data = new Date(d0); r.data.setDate(r.data.getDate() - 2); s = s.replace(/anteontem/i, ' '); }
+  else if (/\bontem\b/i.test(sa())) { r.data = new Date(d0); r.data.setDate(r.data.getDate() - 1); s = s.replace(/ontem/i, ' '); }
+  else if (/\bhoje\b/i.test(s)) { r.data = d0; s = s.replace(/hoje/i, ' '); }
+  else if ((m = /\bdia\s+(\d{1,2})\b/i.exec(s))) {
+    let x = mk(d0.getFullYear(), d0.getMonth(), parseInt(m[1])); if (x && x > d0) x = mk(d0.getFullYear(), d0.getMonth() - 1, parseInt(m[1]));
+    if (x) { r.data = x; s = s.replace(m[0], ' '); }
+  }
+  // método
+  const meth = [['Pix', /\bpix\b/], ['Débito', /\bdebito\b/], ['Crédito', /\b(credito|cartao)\b/], ['Dinheiro', /\b(dinheiro|especie)\b/]];
+  for (const [nome, re] of meth) { const t = sa(); if (re.test(t)) { r.metodo = nome; s = s.replace(new RegExp(re.source.replace(/credito/, '(?:crédito|credito)').replace(/debito/, '(?:débito|debito)').replace(/cartao/, '(?:cartão|cartao)').replace(/especie/, '(?:espécie|especie)'), 'i'), ' '); break; } }
+  s = s.replace(/\bno\s+(?=\s)/gi, ' ');
+  // valor: primeiro número que sobrou
+  m = /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i.exec(s);
+  if (m) { const v = _rValor(m[0].trim()); if (v > 0) { r.valor = Math.round(v * 100) / 100; s = s.replace(m[0], ' '); } }
+  // categoria
+  const t = _rSemAcento(s);
+  for (const [nome, re] of _R_CATS) if (re.test(t)) { r.categoria = nome; break; }
+  // descrição
+  let d = s.replace(/\b(reais|real|r\$)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  d = d.replace(/^(gastei|paguei|comprei|gasto|despesa|foi|fui|no|na|em|de|com|o|a|um|uma)\s+/i, '').replace(/^(gastei|paguei|comprei|no|na|em|de|com|o|a)\s+/i, '').replace(/\s+(no|na|em|de|com|por|à|a)$/i, '').trim();
+  r.desc = d ? d.charAt(0).toUpperCase() + d.slice(1) : '';
+  return r;
+}
+
+// ---- Campos novos do formulário de despesa: data, tags e entrada rápida ----
+function _hojeISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function _dataCompraForm() {   // data escolhida no formulário (nunca no futuro, para não contar como já pago algo que ainda não aconteceu)
+  const v = (document.getElementById('gasto-data') || {}).value, hoje = new Date();
+  if (!v) return toPtBrString(hoje);
+  const p = v.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]);
+  return (isNaN(d) || d > hoje) ? toPtBrString(hoje) : toPtBrString(d);
+}
+function _tagsDoTexto(txt) {
+  const out = []; String(txt || '').split(/[\s,;]+/).forEach(t => { t = t.replace(/^#+/, '').toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, ''); if (t && t.length <= 24 && !out.includes(t) && out.length < 5) out.push(t); });
+  return out;
+}
+function aplicarTagsNovos(qtd) {
+  const tags = _tagsDoTexto((document.getElementById('gasto-tags') || {}).value);
+  if (!tags.length || !qtd) return;
+  for (let i = 0; i < qtd && i < gastos.length; i++) gastos[i].tags = tags.slice();
+  salvarDados();
+}
+(function () {
+  const _amg = abrirModalGasto;
+  abrirModalGasto = function () {
+    _amg.apply(this, arguments);
+    const di = document.getElementById('gasto-data'); if (di) { di.max = _hojeISO(); di.value = _hojeISO(); }
+    ['gasto-tags', 'gasto-rapido'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
+  };
+})();
+function preencherRapido() {
+  const el = document.getElementById('gasto-rapido'), txt = el.value.trim(); if (!txt) return el.focus();
+  const r = parseEntradaRapida(txt, new Date());
+  if (!r.valor) { toastOk('Não achei o valor. Ex.: mercado 45,90 ontem débito'); return; }
+  document.getElementById('gasto-valor').value = String(r.valor);
+  if (r.desc) document.getElementById('gasto-desc').value = r.desc;
+  if (r.categoria) document.getElementById('gasto-categoria').value = r.categoria;
+  const met = document.getElementById('gasto-metodo');
+  if (r.metodo) { met.value = r.metodo; met.dispatchEvent(new Event('change')); }
+  if (r.parcelas && r.metodo === 'Crédito') document.getElementById('gasto-parcelas').value = String(r.parcelas);
+  if (r.data) { const d = r.data > new Date() ? new Date() : r.data; document.getElementById('gasto-data').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  if (r.tags.length) document.getElementById('gasto-tags').value = r.tags.map(t => '#' + t).join(' ');
+  sincChips();
+  toastOk(r.metodo === 'Crédito' ? 'Preenchido. Escolha o cartão e o vencimento da fatura.' : 'Preenchido. Confira e toque em Adicionar.');
+}
+
+// ---- Saúde financeira do mês (critérios simples e explicados; nada de nota misteriosa) ----
+function _saudeItens(mes) {
+  const cur = obterMesAtual(), tot = calcularTotaisDoMes(mes), rec = tot.ganhos, desp = tot.gastos, it = [];
+  const cls = p => p >= 80 ? 'ok' : (p >= 50 ? 'at' : 'ru');
+  if (rec > 0) {
+    const tx = (rec - desp) / rec, p = tx >= .2 ? 100 : tx >= .1 ? 70 : tx >= 0 ? 40 : 10;
+    it.push({ nome: 'Quanto sobra da renda', pts: p, txt: tx >= 0 ? 'Você guardou ' + Math.round(tx * 100) + '% das receitas do mês.' : 'Você gastou ' + Math.round(-tx * 100) + '% a mais do que recebeu.', meta: 'Ideal: guardar 20% ou mais.' });
+  }
+  const lim = obterLimiteMensal();
+  if (lim > 0) {
+    const r = desp / lim, p = r <= .8 ? 100 : r <= 1 ? 70 : r <= 1.2 ? 35 : 10;
+    it.push({ nome: 'Limite mensal de gastos', pts: p, txt: 'Você usou ' + Math.round(r * 100) + '% do limite de R$ ' + fmtBR(lim) + '.', meta: 'Ideal: ficar abaixo de 80%.' });
+  }
+  if (mes === cur && despesasFixas.length) {
+    const pagos = fixosPagos[cur] || [], hoje = new Date().getDate();
+    const atr = despesasFixas.filter(f => !(pagos.includes(f.id) || fixoPagoNaCompetencia(f.id, cur)) && parseInt(f.vencimento) < hoje).length;
+    it.push({ nome: 'Contas fixas em dia', pts: atr === 0 ? 100 : atr === 1 ? 50 : 15, txt: atr === 0 ? 'Nenhuma conta fixa atrasada.' : atr + (atr === 1 ? ' conta fixa atrasada.' : ' contas fixas atrasadas.'), meta: 'Ideal: nenhuma atrasada.' });
+  }
+  it.forEach(x => x.cls = cls(x.pts));
+  return it;
+}
+function renderizarSaude() {
+  const box = document.getElementById('an-saude'); if (!box || !document.getElementById('tab-analise').classList.contains('active')) return;
+  try {
+    const mes = window._anMes || obterMesAtual(), it = _saudeItens(mes);
+    if (!it.length) { box.innerHTML = '<p class="hc-sub" style="text-align:center;">Registre receitas e despesas (ou defina um limite mensal) para ver a saúde financeira do mês.</p>'; return; }
+    const sc = Math.round(it.reduce((a, x) => a + x.pts, 0) / it.length), lab = sc >= 80 ? 'Ótima' : sc >= 60 ? 'Boa' : sc >= 40 ? 'Atenção' : 'Crítica';
+    const cor = c => c === 'ok' ? 'var(--success)' : c === 'at' ? 'var(--warning)' : 'var(--danger)';
+    box.innerHTML = '<div class="glass" style="padding:16px 18px;margin-bottom:14px;"><div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;"><b style="font-size:1.6rem;">' + sc + '<span style="font-size:.85rem;font-weight:500;opacity:.7;"> / 100</span></b><b style="color:' + cor(sc >= 80 ? 'ok' : sc >= 50 ? 'at' : 'ru') + ';">' + lab + '</b></div>' +
+      it.map(x => '<div style="padding:8px 0;border-top:1px solid var(--glass-border);"><div style="display:flex;justify-content:space-between;gap:8px;font-size:.9rem;"><span>' + x.nome + '</span><b style="color:' + cor(x.cls) + ';">' + x.pts + '</b></div><div class="hc-sub" style="margin:2px 0 0;">' + escHtml(x.txt) + ' ' + x.meta + '</div></div>').join('') +
+      '<p class="hc-sub" style="margin:10px 0 0;">Nota calculada só com os seus dados do mês, no aparelho.</p></div>';
+  } catch (e) { console.error(e); }
+}
+(function () { const _ra = renderizarAnalise; renderizarAnalise = function () { _ra.apply(this, arguments); renderizarSaude(); }; })();
+
+// ---- Relatório mensal em PDF (usa o "Imprimir > Salvar em PDF" do aparelho) ----
+function exportarRelatorio() {
+  try {
+    const mes = window._anMes || obterMesAtual(), tot = calcularTotaisDoMes(mes), cats = obterGastosPorCategoriaComp(mes);
+    const movs = obterHistoricoMixado().filter(m => _mvKey(m) === mes).sort((a, b) => a._dataObj - b._dataObj);
+    const R = v => 'R$ ' + fmtBR(v), nome = escHtml(localStorage.getItem('financas_user') || '');
+    const soma = Object.values(cats).reduce((a, b) => a + b, 0) || 1;
+    const catRows = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).map(k => '<tr><td>' + escHtml(t(k) || k) + '</td><td class="n">' + R(cats[k]) + '</td><td class="n">' + Math.round(cats[k] / soma * 100) + '%</td></tr>').join('');
+    const movRows = movs.map(m => { const ent = m._tipoObj === 'entrada' || m._tipoObj === 'resgate'; return '<tr><td>' + escHtml(m.data) + '</td><td>' + escHtml(m.desc) + (m.tags && m.tags.length ? ' <i>' + m.tags.map(x => '#' + escHtml(x)).join(' ') + '</i>' : '') + '</td><td>' + escHtml(t(m.categoria) || m.categoria || '') + '</td><td class="n">' + (ent ? '+' : '-') + R(m.valor) + '</td></tr>'; }).join('');
+    let box = document.getElementById('relatorio-print'); if (!box) { box = document.createElement('div'); box.id = 'relatorio-print'; document.body.appendChild(box); }
+    box.innerHTML = '<h1>Vyra · Relatório de ' + _mesLabel(mes) + '</h1><p>' + nome + (nome ? ' · ' : '') + 'gerado em ' + new Date().toLocaleDateString('pt-BR') + '</p>' +
+      '<table><tr><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr><tr><td class="n">' + R(tot.ganhos) + '</td><td class="n">' + R(tot.gastos) + '</td><td class="n">' + R(tot.saldo) + '</td></tr></table>' +
+      '<h2>Despesas por categoria</h2><table>' + (catRows || '<tr><td>Sem despesas no mês.</td></tr>') + '</table>' +
+      '<h2>Movimentações</h2><table><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="n">Valor</th></tr>' + (movRows || '<tr><td colspan="4">Sem movimentações.</td></tr>') + '</table>';
+    setTimeout(() => window.print(), 150);
+  } catch (e) { console.error(e); toastOk('Não foi possível gerar o relatório.'); }
+}
 </script>
 </body>
 </html>
