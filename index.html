@@ -945,13 +945,10 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
                 <div class="an-cell"><span id="an-saldo-lbl">Saldo disponível</span><b id="an-saldo-w">R$ <span id="an-saldo">0,00</span></b></div>
                 <div class="an-cell" id="an-inv-wrap"><span>Investido no mês</span><b>R$ <span id="an-inv">0,00</span></b></div>
             </div>
-            <div class="an-sec"><h3>Saúde financeira</h3></div>
-            <div id="an-saude"></div>
             <div class="an-sec"><h3>Orçamento mensal</h3><button class="btn-link" onclick="abrirEditarOrcamento()">Editar</button></div>
             <div id="an-orc"></div>
             <div class="an-sec"><h3>Gastos por categoria</h3><button class="btn-link" id="an-cats-btn" onclick="anToggleCats()"></button></div>
             <div id="an-cats"></div>
-            <button class="btn-gradient" type="button" onclick="exportarRelatorio()" style="margin:16px 0 8px; font-size:0.95rem; padding:12px; background:transparent; border:1px solid var(--glass-border); color:var(--text-main);">📄 Exportar relatório do mês (PDF)</button>
             <div style="margin-top:26px;"><!-- NOVA SEÇÃO: INSIGHTS INTELIGENTES -->
             <div class="glass" style="padding: 20px; margin-bottom: 20px; display: none;" id="dash-insights-container">
                 <div class="section-header" style="margin-top: 0; margin-bottom: 15px;">
@@ -1445,19 +1442,58 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
         <!-- ABA INVESTIMENTOS -->
         <section id="tab-investimentos" class="tab-content">
             <div class="hc-head"><div><h2 class="pg-title">Investimentos</h2><p class="pg-sub" style="margin-bottom:0;">Sua carteira e seus ativos.</p></div><button class="btn-small outline icon-btn" onclick="abrirModalInvestimento()" aria-label="Novo investimento"><i data-ico="plus"></i></button></div>
-            <div class="inv-sum">
-                <span class="hero-label">Valor atual da carteira</span>
-                <div class="hero-valor">R$ <span id="inv-total">0,00</span></div>
-                <div id="inv-pill" class="inv-pill" style="display:none;"></div>
-                <div class="hero-split">
-                    <div><span class="hs-label">Total investido</span><div class="hs-val">R$ <span id="inv-aplicado">0,00</span></div></div>
-                    <div id="inv-rend-wrap"><span class="hs-label">Rendimento acumulado</span><div class="hs-val in">R$ <span id="inv-rend">0,00</span></div></div>
+
+            <!-- 1 · VISÃO GERAL -->
+            <div class="inv-sum ivx-hero">
+                <div class="ivx-modes" id="ivx-modes" role="tablist" aria-label="Indicador principal">
+                    <button type="button" class="on" data-m="pat" onclick="ivxModo('pat')">Patrimônio</button><button type="button" data-m="apo" onclick="ivxModo('apo')">Aportado</button><button type="button" data-m="rent" onclick="ivxModo('rent')">Rentabilidade</button>
                 </div>
-                <div style="display:none;"><span id="inv-fixa-w">Renda fixa R$ <span id="inv-fixa">0,00</span></span><span id="inv-sep"> · </span><span id="inv-var-w">Renda variável R$ <span id="inv-variavel">0,00</span></span></div>
+                <span class="hero-label" id="ivx-lbl">Valor atual da carteira</span>
+                <div class="hero-valor" id="ivx-val">R$ 0,00</div>
+                <div id="ivx-pill" class="inv-pill" style="display:none;"></div>
+                <div class="hero-split" id="ivx-split"></div>
+                <div style="display:none;" aria-hidden="true"><span id="inv-total">0,00</span><span id="inv-aplicado">0,00</span><span id="inv-rend">0,00</span><span id="inv-pill"></span><span id="inv-rend-wrap"></span><span id="inv-fixa-w">Renda fixa R$ <span id="inv-fixa">0,00</span></span><span id="inv-sep"> · </span><span id="inv-var-w">Renda variável R$ <span id="inv-variavel">0,00</span></span></div>
             </div>
-            <div id="lista-investimentos-container" style="margin-top:6px;"></div>
-            <div class="grp-title" style="margin:28px 0 0; padding:18px 2px 0; border-top:1px solid var(--glass-border);">Ferramentas</div>
-            <div class="home-card glass" style="padding:4px 16px; margin-top:4px;"><div class="rowlink" onclick="abrirSub('tab-calc', 3)"><span class="mv-ic"><i data-ico="calculator"></i></span><div class="mv-info"><div class="mv-nome">Simulador</div><div class="mv-sub">Simule aportes, prazo e rendimentos.</div></div><span class="rl-ctx" id="inv-ctx-calc"></span><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirInvTool('dist')"><span class="mv-ic"><i data-ico="layers"></i></span><div class="mv-info"><div class="mv-nome">Distribuição da carteira</div><div class="mv-sub">Por instituição e por modalidade.</div></div><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirInvTool('aportes')"><span class="mv-ic"><i data-ico="history"></i></span><div class="mv-info"><div class="mv-nome">Histórico de aportes</div><div class="mv-sub">Quanto você investiu mês a mês.</div></div><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirInvTool('rent')"><span class="mv-ic"><i data-ico="bar-chart"></i></span><div class="mv-info"><div class="mv-nome">Rentabilidade da carteira</div><div class="mv-sub">Rendimento por período e comparação com o CDI.</div></div><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirSub('tab-metas', 3)"><span class="mv-ic"><i data-ico="target"></i></span><div class="mv-info"><div class="mv-nome">Metas</div><div class="mv-sub">Acompanhe seus objetivos.</div></div><span class="rl-ctx" id="inv-ctx-metas"></span><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirSub('tab-aposent', 3)"><span class="mv-ic"><i data-ico="clock"></i></span><div class="mv-info"><div class="mv-nome">Aposentadoria</div><div class="mv-sub">Simule sua independência financeira.</div></div><span class="rl-ctx" id="inv-ctx-apos"></span><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirSub('tab-evolucao', 3)"><span class="mv-ic"><i data-ico="trending-up"></i></span><div class="mv-info"><div class="mv-nome">Evolução patrimonial</div><div class="mv-sub">Acompanhe o crescimento do seu patrimônio ao longo do tempo.</div></div><i data-ico="chevron-right"></i></div></div>
+
+            <!-- 2 · MEUS INVESTIMENTOS -->
+            <div class="ivx-sh"><span>Meus investimentos</span><button type="button" class="ivx-link" id="ivx-todos" onclick="ivxVerTodos()" style="display:none;"></button></div>
+            <div class="ivx-chips" id="ivx-chips"></div>
+            <div id="ivx-lista"></div><div id="lista-investimentos-container" style="display:none;" aria-hidden="true"></div>
+
+            <!-- 3 · ANÁLISE DA CARTEIRA -->
+            <div id="ivx-analise">
+                <div class="ivx-sh"><span>Análise da carteira</span></div>
+                <div class="ivx-blk">
+                    <div class="ivx-bh"><b>Distribuição</b><button type="button" class="ivx-link" onclick="abrirInvTool('dist')">Detalhar ›</button></div>
+                    <div id="ivx-dist"></div>
+                </div>
+                <div class="ivx-blk">
+                    <div class="ivx-bh"><b>Rentabilidade</b><button type="button" class="ivx-link" onclick="abrirInvTool('rent')">Detalhar ›</button></div>
+                    <div class="ivx-chv" id="ivx-rent-val"></div>
+                    <div class="ivx-chart" id="ivx-rent-chart"></div>
+                    <div class="ivx-per" id="ivx-per"><button type="button" data-p="1M" onclick="ivxPer('1M')">1M</button><button type="button" data-p="3M" onclick="ivxPer('3M')">3M</button><button type="button" data-p="6M" onclick="ivxPer('6M')">6M</button><button type="button" data-p="1A" onclick="ivxPer('1A')">1A</button><button type="button" data-p="Tudo" class="on" onclick="ivxPer('Tudo')">Tudo</button></div>
+                </div>
+            </div>
+
+            <!-- 4 · FERRAMENTAS -->
+            <div class="ivx-sh"><span>Ferramentas</span></div>
+            <div class="grp-title" style="margin:0 2px 8px;">Planejamento</div>
+            <div class="ivx-tools">
+                <button type="button" class="ivx-tool" style="--h:215" onclick="abrirSub('tab-calc', 3)"><span class="ivx-ti"><i data-ico="calculator"></i></span><span class="ivx-tn">Simulador</span><span class="ivx-tb"><span>Aportes e prazo</span><span id="inv-ctx-calc"></span></span></button>
+                <button type="button" class="ivx-tool" style="--h:265" onclick="abrirSub('tab-metas', 3)"><span class="ivx-ti"><i data-ico="target"></i></span><span class="ivx-tn">Metas</span><span class="ivx-tb"><span>Objetivos</span><span id="inv-ctx-metas"></span></span></button>
+                <button type="button" class="ivx-tool" style="--h:38" onclick="abrirSub('tab-aposent', 3)"><span class="ivx-ti"><i data-ico="clock"></i></span><span class="ivx-tn">Aposentadoria</span><span class="ivx-tb"><span>Independência</span><span id="inv-ctx-apos"></span></span></button>
+                <button type="button" class="ivx-tool" style="--h:190" onclick="abrirSub('tab-evolucao', 3)"><span class="ivx-ti"><i data-ico="trending-up"></i></span><span class="ivx-tn">Evolução patrimonial</span><span class="ivx-tb"><span>Ao longo do tempo</span></span></button>
+            </div>
+            <div class="grp-title" style="margin:16px 2px 8px;">Análise</div>
+            <div class="ivx-tools">
+                <button type="button" class="ivx-tool" style="--h:285" onclick="abrirInvTool('dist')"><span class="ivx-ti"><i data-ico="layers"></i></span><span class="ivx-tn">Distribuição da carteira</span><span class="ivx-tb"><span>Instituição e modalidade</span></span></button>
+                <button type="button" class="ivx-tool" style="--h:150" onclick="abrirInvTool('aportes')"><span class="ivx-ti"><i data-ico="history"></i></span><span class="ivx-tn">Histórico de aportes</span><span class="ivx-tb"><span>Mês a mês</span></span></button>
+                <button type="button" class="ivx-tool" style="--h:120" onclick="abrirInvTool('rent')"><span class="ivx-ti"><i data-ico="bar-chart"></i></span><span class="ivx-tn">Rentabilidade da carteira</span><span class="ivx-tb"><span>Períodos e CDI</span></span></button>
+            </div>
+
+            <!-- 5 · ÚLTIMOS APORTES -->
+            <div class="ivx-sh"><span>Últimos aportes</span><button type="button" class="ivx-link" onclick="abrirInvTool('aportes')">Ver histórico completo ›</button></div>
+            <div id="ivx-aportes"></div>
         </section>
 
         <!-- ABA DE CONFIGURAÇÕES / PERFIL -->
@@ -1717,11 +1753,11 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
         <div id="ganho-modo-wrap"><label class="fl">Situação</label><div class="seg" id="ganho-modo" style="margin-bottom:14px;"><button type="button" data-v="rec" class="on" onclick="setGanhoModo('rec')">Já recebi</button><button type="button" data-v="prev" onclick="setGanhoModo('prev')">Vou receber</button></div></div>
         <div id="ganho-prev-campos" style="display:none;"><label class="fl">Data prevista de recebimento</label><input type="date" id="ganho-prev-data" class="fld"><label class="fl">Categoria</label><select id="ganho-prev-cat" class="fld"></select><label class="fl">Observações (opcional)</label><input type="text" id="ganho-prev-obs" class="fld"></div><div class="sheet-actions"><button class="btn-gradient" id="ganhos-modal-btn" onclick="salvarGanho()">Adicionar receita</button><button class="btn-text" onclick="fecharModalGanhos()">Cancelar</button></div></div></div>
 
-    <div id="gastos-modal" class="modal-overlay sheet-ov" onclick="if(event.target===this)fecharModalGasto()"><div class="sheet"><div class="sheet-grab"></div><div class="sheet-head"><span class="sheet-ic out"><i data-ico="arrow-up-right"></i></span><div class="sheet-tt"><h3>Nova despesa</h3><p>Registre uma saída de dinheiro</p></div><button class="btn-small outline icon-btn" onclick="fecharModalGasto()" aria-label="Fechar"><i data-ico="x"></i></button></div><label class="fl">Entrada rápida</label><div style="display:flex;gap:8px;margin-bottom:14px;"><input type="text" id="gasto-rapido" class="fld" style="margin-bottom:0;flex:1;" placeholder="Ex.: mercado 45,90 ontem" enterkeyhint="go" onkeydown="if(event.key==='Enter'){event.preventDefault();preencherRapido();}"><button type="button" class="btn-small outline" onclick="preencherRapido()">Preencher</button></div><div class="amount out"><span>R$</span><input type="text" id="gasto-valor" autocomplete="off"></div><label class="fl">Descrição</label><input type="text" id="gasto-desc" class="fld" placeholder="Ex.: Almoço"><label class="fl">Método de pagamento</label><div class="seg" id="gasto-met-seg" style="margin-bottom:14px;"></div><select id="gasto-metodo" style="display:none">
+    <div id="gastos-modal" class="modal-overlay sheet-ov" onclick="if(event.target===this)fecharModalGasto()"><div class="sheet"><div class="sheet-grab"></div><div class="sheet-head"><span class="sheet-ic out"><i data-ico="arrow-up-right"></i></span><div class="sheet-tt"><h3>Nova despesa</h3><p>Registre uma saída de dinheiro</p></div><button class="btn-small outline icon-btn" onclick="fecharModalGasto()" aria-label="Fechar"><i data-ico="x"></i></button></div><div class="amount out"><span>R$</span><input type="text" id="gasto-valor" autocomplete="off"></div><label class="fl">Descrição</label><input type="text" id="gasto-desc" class="fld" placeholder="Ex.: Almoço"><label class="fl">Método de pagamento</label><div class="seg" id="gasto-met-seg" style="margin-bottom:14px;"></div><select id="gasto-metodo" style="display:none">
                         <option value="Pix">Pix</option><option value="Débito" data-i18n="Debit">Débito</option><option value="Crédito" data-i18n="Credit">Crédito</option><option value="Dinheiro" data-i18n="Cash">Dinheiro</option>
                     </select><label class="fl">Categoria</label><div class="chips2" id="gasto-cat-chips"></div><select id="gasto-categoria" style="display:none">
                         <option value="Mercado" data-i18n="Market">Mercado</option><option value="Lazer" data-i18n="Leisure">Lazer</option><option value="Veículo" data-i18n="Vehicle">Veículo</option><option value="Beleza" data-i18n="Beauty">Beleza</option><option value="Farmácia" data-i18n="Pharmacy">Farmácia</option><option value="Moradia" data-i18n="Housing">Moradia</option><option value="Serviços" data-i18n="Services">Serviços</option><option value="Assinaturas" data-i18n="Subscriptions">Assinaturas</option><option value="Transporte" data-i18n="Transport">Transporte</option><option value="Educação" data-i18n="Education">Educação</option><option value="Saúde" data-i18n="Health">Saúde</option><option value="Outros" data-i18n="Others">Outros</option>
-                    </select><div id="gasto-credito-fields" style="display:none; margin-bottom:6px;"><div class="form-row" style="margin-bottom:10px;"><div class="form-group"><label class="fl">Cartão utilizado</label><select id="gasto-cartao" class="fld"></select></div><div class="form-group"><label class="fl">Venc. da fatura</label><input type="date" id="gasto-fatura-venc" class="fld"></div></div><label class="fl">Parcelas</label><input type="number" id="gasto-parcelas" class="fld" placeholder="1 para à vista" min="1" value="1"></div><label class="fl">Data</label><input type="date" id="gasto-data" class="fld"><label class="fl">Tags (opcional)</label><input type="text" id="gasto-tags" class="fld" placeholder="#casa #viagem" autocapitalize="off"><div class="sheet-actions"><button class="btn-gradient" id="gastos-modal-btn" onclick="addGasto()">Adicionar despesa</button><button class="btn-text" onclick="fecharModalGasto()">Cancelar</button></div></div></div>
+                    </select><div id="gasto-credito-fields" style="display:none; margin-bottom:6px;"><div class="form-row" style="margin-bottom:10px;"><div class="form-group"><label class="fl">Cartão utilizado</label><select id="gasto-cartao" class="fld"></select></div><div class="form-group"><label class="fl">Venc. da fatura</label><input type="date" id="gasto-fatura-venc" class="fld"></div></div><label class="fl">Parcelas</label><input type="number" id="gasto-parcelas" class="fld" placeholder="1 para à vista" min="1" value="1"></div><div class="sheet-actions"><button class="btn-gradient" id="gastos-modal-btn" onclick="addGasto()">Adicionar despesa</button><button class="btn-text" onclick="fecharModalGasto()">Cancelar</button></div></div></div>
 
     <!-- MODAL RECORRENTE -->
     <div id="recorrente-modal" class="modal-overlay" style="z-index: 2010;">
@@ -2216,10 +2252,10 @@ function renderizarPlanejar() {
 function abrirBusca() { document.getElementById('busca-modal').style.display = 'flex'; setTimeout(() => document.getElementById('busca-input').focus(), 60); buscar(); }
 function fecharBusca() { document.getElementById('busca-modal').style.display = 'none'; }
 function buscar() {
-  const q = document.getElementById('busca-input').value.trim().toLowerCase().replace(/^#/, ''), box = document.getElementById('busca-resultados');
+  const q = document.getElementById('busca-input').value.trim().toLowerCase(), box = document.getElementById('busca-resultados');
   if (q.length < 2) { box.innerHTML = '<p class="bs-vazio">Digite ao menos 2 letras para buscar.</p>'; return; }
   const has = (...v) => v.join(' ').toLowerCase().includes(q), g = [];
-  const mv = obterHistoricoMixado().filter(m => has(m.desc, m.categoria, m.metodo, (m.tags || []).join(' '))).slice(0, 6).map(m => ({ ic: CAT_ICONE[m.categoria] || 'tag', t: m.desc, s: (t(m.categoria) || m.categoria) + ' · ' + m.data, v: 'R$ ' + fmtBR(m.valor), a: "irBusca('mov')" }));
+  const mv = obterHistoricoMixado().filter(m => has(m.desc, m.categoria, m.metodo)).slice(0, 6).map(m => ({ ic: CAT_ICONE[m.categoria] || 'tag', t: m.desc, s: (t(m.categoria) || m.categoria) + ' · ' + m.data, v: 'R$ ' + fmtBR(m.valor), a: "irBusca('mov')" }));
   const fx = despesasFixas.filter(f => has(f.nome, f.categoria)).map(f => ({ ic: 'repeat', t: f.nome, s: 'Conta fixa · venc. dia ' + f.vencimento, v: 'R$ ' + fmtBR(f.valor), a: "irBusca('fixo')" }));
   const pc = parcelamentos.filter(p => has(p.desc)).map(p => ({ ic: 'layers', t: p.desc, s: p.pagas + ' de ' + p.qtd + ' parcelas pagas', v: 'R$ ' + fmtBR(p.total), a: "irBusca('parc')" }));
   const ct = cartoes.filter(c => has(c.nome)).map(c => ({ ic: 'credit-card', t: c.nome, s: 'Venc. dia ' + c.diaVencimento, v: 'R$ ' + fmtBR(c.limiteTotal), a: "irBusca('cartao'," + c.id + ")" }));
@@ -2615,7 +2651,7 @@ function _enviar(btnId, fn) {
 function addGasto() {
   if (!(parseFloat(document.getElementById('gasto-valor').value) > 0)) return _inval('gasto-valor');
   if (!document.getElementById('gasto-desc').value.trim()) return _inval('gasto-desc');
-  _enviar('gastos-modal-btn', () => { const n = gastos.length; _addGastoOrig(); if (gastos.length > n) { aplicarTagsNovos(gastos.length - n); toastOk('Despesa registrada.'); } });
+  _enviar('gastos-modal-btn', () => { const n = gastos.length; _addGastoOrig(); if (gastos.length > n) toastOk('Despesa registrada.'); });
 }
 window.addEventListener('load', () => {
   ['ganho-valor', 'gasto-valor'].forEach(i => mascararMoeda(document.getElementById(i)));
@@ -2632,7 +2668,7 @@ function _mesLabel(k) { const p = k.split('-'); return _MESES[parseInt(p[1]) - 1
 function _mvKey(m) { return m._dataObj.getFullYear() + '-' + String(m._dataObj.getMonth() + 1).padStart(2, '0'); }
 function _mvItens() { return obterHistoricoMixado(); }
 function _mvFiltrar() {
-  const q = MV.q.trim().toLowerCase().replace(/^#/, '');
+  const q = MV.q.trim().toLowerCase();
   const l = _mvItens().filter(m => {
     if (MV.tipo === 'receitas' && m._tipoObj !== 'entrada') return false;
     if (MV.tipo === 'despesas' && m._tipoObj !== 'gasto') return false;
@@ -2642,7 +2678,7 @@ function _mvFiltrar() {
     if (MV.met !== 'todas' && m.metodo !== MV.met) return false;
     if (q) {
       const ct = m.cartaoId ? ((cartoes.find(c => c.id === m.cartaoId) || {}).nome || '') : '';
-      if (!(m.desc + ' ' + (m.categoria || '') + ' ' + (t(m.categoria) || '') + ' ' + ((m.metodo && m.metodo !== 'N/A') ? m.metodo : '') + ' ' + ct + ' ' + (m.tags || []).join(' ')).toLowerCase().includes(q)) return false;
+      if (!(m.desc + ' ' + (m.categoria || '') + ' ' + (t(m.categoria) || '') + ' ' + ((m.metodo && m.metodo !== 'N/A') ? m.metodo : '') + ' ' + ct).toLowerCase().includes(q)) return false;
     }
     return true;
   });
@@ -2704,7 +2740,7 @@ function abrirMov(src, id) {
   const R = (l, x) => x ? '<div class="mv-det-row"><span>' + l + '</span><b>' + escHtml(x) + '</b></div>' : '';
   const ct = m.cartaoId ? ((cartoes.find(c => c.id === m.cartaoId) || {}).nome || '') : '';
   document.getElementById('md-rows').innerHTML = R('Categoria', t(m.categoria) || m.categoria) + R(src === 'ganho' ? 'Competência' : 'Data', src === 'ganho' ? m._dataObj.toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' }) : m.data)
-    + R('Tags', (m.tags || []).map(x => '#' + x).join(' ')) + R('Forma de pagamento', (m.metodo && m.metodo !== 'N/A') ? m.metodo : '') + R('Cartão', ct) + R('Vencimento da fatura', m.dataVencimento || '') + R('Situação', m.statusPagamento === 'pago' ? 'Pago' : (m.statusPagamento === 'pendente' ? 'Pendente' : ''));
+    + R('Forma de pagamento', (m.metodo && m.metodo !== 'N/A') ? m.metodo : '') + R('Cartão', ct) + R('Vencimento da fatura', m.dataVencimento || '') + R('Situação', m.statusPagamento === 'pago' ? 'Pago' : (m.statusPagamento === 'pendente' ? 'Pendente' : ''));
   let nota = '', ed = false, del = false;
   if (src === 'ganho') ed = del = !!g;
   else if (src === 'gasto' && g) {
@@ -5089,7 +5125,7 @@ localStorage.setItem('financas_cartoes',JSON.stringify(cartoes));renderizarCarto
             const v = parseFloat(document.getElementById('gasto-valor').value); 
             const met = document.getElementById('gasto-metodo').value;
             const cat = document.getElementById('gasto-categoria').value;
-            let dataCompra = _dataCompraForm();
+            let dataCompra = toPtBrString(new Date());
 
             if(!d || isNaN(v) || v<=0) return alert("Preencha a descrição e o valor."); 
             
@@ -6379,6 +6415,226 @@ calcularProjecao = function () {
 };
 </script>
 
+<style id="inv-v3-css">
+/* ===== Investimentos · painel (ivx) — usa só as variáveis de tema existentes ===== */
+#tab-investimentos .ivx-hero { padding-bottom: 20px; }
+.ivx-hero .hero-label { display: block; }
+.ivx-modes { display: flex; width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(255,255,255,.12); margin-bottom: 14px; }
+.ivx-modes button { border: 0; background: transparent; color: inherit; opacity: .72; font-size: .72rem; font-weight: 600; padding: 7px 12px; border-radius: 11px; transition: background .22s, opacity .22s; min-height: 30px; }
+.ivx-modes button.on { background: rgba(255,255,255,.22); opacity: 1; }
+.ivx-hero .hero-valor { font-variant-numeric: tabular-nums; min-height: 1.2em; }
+.ivx-swap { animation: ivxFade .3s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes ivxFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.ivx-hero .inv-pill svg { width: 13px; height: 13px; }
+.ivx-sh { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 2px 8px; font-size: .95rem; font-weight: 600; }
+.ivx-link { border: 0; background: none; color: var(--text-muted); font-size: .75rem; font-weight: 400; padding: 6px 0 6px 10px; margin: -6px 0; }
+.ivx-link:active { opacity: .6; }
+.ivx-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 8px; margin: 0 -2px; }
+.ivx-chips::-webkit-scrollbar { display: none; }
+.ivx-chips button { flex: none; border: 1px solid var(--glass-border); background: transparent; color: var(--text-muted); font-size: .75rem; padding: 7px 14px; border-radius: 20px; transition: background .2s, color .2s, border-color .2s, transform .15s; }
+.ivx-chips button:active { transform: scale(.95); }
+.ivx-chips button.on { background: var(--surface-2); border-color: var(--secondary, var(--primary)); color: var(--text-main); }
+.ivx-row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--glass-border); cursor: pointer; transition: opacity .15s, transform .15s; animation: ivxFade .32s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.ivx-row:last-child { border-bottom: 0; } .ivx-row:active { opacity: .6; transform: scale(.99); }
+.ivx-row .ic-tile { width: 38px; height: 38px; border-radius: 13px; font-size: .8rem; }
+.ivx-row .mv-info { min-width: 0; flex: 1; }
+.ivx-n { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ivx-s { font-size: .72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ivx-rt { text-align: right; flex: none; }
+.ivx-v { font-weight: 700; font-size: .95rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ivx-p { display: inline-flex; align-items: center; gap: 3px; font-size: .72rem; font-weight: 600; color: var(--text-muted); } .ivx-p svg { width: 11px; height: 11px; }
+.ivx-p.up { color: var(--success); } .ivx-p.down { color: var(--danger); }
+.ivx-new { animation: ivxNovo 1.6s ease both !important; }
+@keyframes ivxNovo { 0% { background: color-mix(in srgb, var(--secondary, var(--primary)) 26%, transparent); transform: scale(1.015); } 100% { background: transparent; transform: none; } }
+.ivx-empty { text-align: center; padding: 26px 12px 18px; animation: ivxFade .35s both; }
+.ivx-empty svg { width: 34px; height: 34px; opacity: .55; margin-bottom: 8px; }
+.ivx-empty b { display: block; font-size: .98rem; margin-bottom: 4px; } .ivx-empty p { margin: 0 0 14px; font-size: .82rem; color: var(--text-muted); }
+.ivx-empty .btn-gradient { width: auto; padding: 11px 22px; font-size: .88rem; display: inline-block; }
+.ivx-blk { margin: 0 0 20px; }
+.ivx-bh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: .88rem; }
+.ivx-bar { display: flex; height: 10px; gap: 2px; border-radius: 6px; overflow: hidden; background: var(--surface-2); margin-bottom: 10px; }
+.ivx-bar i { display: block; height: 100%; width: 0; transition: width .7s cubic-bezier(.2,.8,.2,1); }
+.ivx-leg { display: flex; align-items: center; gap: 8px; font-size: .82rem; padding: 5px 0; } .ivx-leg i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ivx-leg span { flex: 1; } .ivx-leg em { font-style: normal; color: var(--text-muted); font-variant-numeric: tabular-nums; } .ivx-leg b { min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+.ivx-chv { font-size: .8rem; min-height: 1.3em; margin-bottom: 4px; }
+.ivx-chart svg { width: 100%; height: 118px; display: block; touch-action: pan-y; }
+.ivx-per { display: flex; gap: 6px; margin-top: 8px; }
+.ivx-per button { flex: 1; border: 0; background: var(--surface-2); color: var(--text-muted); padding: 8px 0; border-radius: 12px; font-size: .75rem; font-weight: 600; transition: background .2s, color .2s, transform .15s; }
+.ivx-per button:active { transform: scale(.95); } .ivx-per button.on { background: var(--primary); color: #fff; }
+.ivx-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ivx-tool { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; min-height: 96px; padding: 14px; border-radius: 18px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); transition: transform .15s, background .2s, border-color .2s; }
+.ivx-tool:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ivx-tool:active { transform: scale(.96); background: var(--surface-2); }
+.ivx-ti { width: 34px; height: 34px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: hsl(var(--h) 70% 55% / .16); color: hsl(var(--h) 80% 70%); } .ivx-ti svg, .ivx-ti i { width: 18px; height: 18px; }
+html[data-theme="light"] .ivx-ti { background: hsl(var(--h) 60% 45% / .13); color: hsl(var(--h) 60% 32%); }
+.ivx-tn { font-size: .86rem; font-weight: 600; line-height: 1.2; }
+.ivx-tb { font-size: .7rem; color: var(--text-muted); line-height: 1.2; } #inv-ctx-calc:not(:empty)::before, #inv-ctx-metas:not(:empty)::before, #inv-ctx-apos:not(:empty)::before { content: ' · '; }
+.ivx-ap { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .ivx-row, .ivx-swap, .ivx-empty, .ivx-new { animation: none !important; } .ivx-bar i { transition: none; } }
+</style>
+<script id="inv-v3">
+// ================= INVESTIR v3 · painel (só interface: usa os mesmos cálculos e dados da v2) =================
+const _IVX = { modo: 'pat', filtro: 'todos', todos: false, per: 'Tudo', novo: null, last: {}, sig: '' };
+const _ivxReduz = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const _ivxR = v => 'R$ ' + fmtBR(v);
+function _ivxSet(el, html) { if (!el || el._h === html) return false; el._h = html; el.innerHTML = html; return true; }
+function _ivxAnim(el, de, para, fmt, dur) {   // contagem suave; sem animação se o usuário reduziu movimento
+  cancelAnimationFrame(el._raf);
+  if (_ivxReduz() || !isFinite(de) || !isFinite(para) || de === para) { el.textContent = fmt(para); return; }
+  const t0 = performance.now(); dur = dur || 520;
+  const f = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(de + (para - de) * e); if (k < 1) el._raf = requestAnimationFrame(f); };
+  el._raf = requestAnimationFrame(f);
+}
+function _ivxResumo() {
+  let total = 0, aplic = 0, rend = 0, cfg = false;
+  investimentos.forEach(i => { const c = calcularRentabilidade(i); total += c.saldoComRendimento; aplic += c.saldoBase; rend += c.rendimentoEstimado; if (_ivCfg(i)) cfg = true; });
+  return { total, aplic, rend, cfg, pct: (cfg && aplic > 0) ? rend / aplic * 100 : null };
+}
+const _ivxSeta = (pct) => pct > 0 ? ico('trending-up') : (pct < 0 ? ico('trending-down') : '');
+
+// ---------- 1 · visão geral ----------
+function ivxModo(m) { if (_IVX.modo === m) return; _IVX.modo = m; ivxHero(true); }
+function ivxHero(troca) {
+  const r = _ivxResumo(), m = _IVX.modo, $ = id => document.getElementById(id);
+  document.querySelectorAll('#ivx-modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  const cfg = {
+    pat: { lbl: 'Valor atual da carteira', v: r.total, fmt: _ivxR },
+    apo: { lbl: 'Total investido', v: r.aplic, fmt: _ivxR },
+    rent: { lbl: 'Rentabilidade acumulada', v: r.pct, fmt: v => _ivFmtPct(v, true) },
+  }[m];
+  const val = $('ivx-val'), lbl = $('ivx-lbl');
+  if (m === 'rent' && r.pct === null) { cancelAnimationFrame(val._raf); val.textContent = '—'; lbl.textContent = r.cfg ? 'Rentabilidade acumulada' : 'Rentabilidade (configure a taxa em um investimento)'; }
+  else {
+    lbl.textContent = cfg.lbl;
+    const de = troca ? cfg.v * .9 : (_IVX.last[m] == null ? 0 : _IVX.last[m]);
+    _ivxAnim(val, de, cfg.v, cfg.fmt); _IVX.last[m] = cfg.v;
+  }
+  if (troca) [val, lbl, $('ivx-split'), $('ivx-pill')].forEach(e => { e.classList.remove('ivx-swap'); void e.offsetWidth; e.classList.add('ivx-swap'); });
+  // indicador de desempenho
+  const pl = $('ivx-pill');
+  if (m === 'pat' && r.pct !== null) { pl.style.display = ''; pl.innerHTML = _ivxSeta(r.pct) + '<span>Rentabilidade</span><b>' + _ivFmtPct(r.pct, true) + '</b>'; }
+  else if (m === 'rent' && r.pct !== null) { pl.style.display = ''; pl.innerHTML = _ivxSeta(r.pct) + '<span>Rendimento</span><b>' + (r.rend > 0 ? '+' : '') + _ivxR(r.rend) + '</b>'; }
+  else pl.style.display = 'none';
+  // os outros dois indicadores ficam em segundo plano
+  const S = (l, v, c) => '<div><span class="hs-label">' + l + '</span><div class="hs-val ' + (c || '') + '">' + v + '</div></div>';
+  const rend = r.cfg ? S('Rendimento acumulado', _ivxR(r.rend), 'in') : '';
+  _ivxSet($('ivx-split'), m === 'pat' ? S('Total investido', _ivxR(r.aplic)) + rend : m === 'apo' ? S('Valor atual', _ivxR(r.total)) + rend : S('Valor atual', _ivxR(r.total)) + S('Total investido', _ivxR(r.aplic)));
+  // espelha nos campos legados (outras partes do app ainda os atualizam/leem)
+  const set = (id, v) => { const e = $(id); if (e) e.innerText = fmtBR(v); };
+  set('inv-aplicado', r.aplic); set('inv-rend', r.rend);
+}
+
+// ---------- 2 · meus investimentos ----------
+const _ivxGrupo = inv => inv.tipo === 'Renda Fixa' ? 'fixa' : (inv.tipo === 'Renda Variável' ? 'var' : 'outros');
+function ivxFiltro(f) { _IVX.filtro = f; _IVX.todos = false; ivxLista(); }
+function ivxVerTodos() { _IVX.todos = !_IVX.todos; ivxLista(); }
+function _ivxRow(inv, i) {
+  const c = calcularRentabilidade(inv), pct = (_ivCfg(inv) && c.saldoBase > 0) ? (c.saldoComRendimento - c.saldoBase) / c.saldoBase * 100 : null;
+  const p = pct === null ? '<span class="ivx-p">Sem taxa</span>' : '<span class="ivx-p ' + (pct > 0 ? 'up' : pct < 0 ? 'down' : '') + '">' + _ivxSeta(pct) + _ivFmtPct(pct, true) + '</span>';
+  return '<div class="ivx-row' + (_IVX.novo === inv.id ? ' ivx-new' : '') + '" style="--i:' + i + '" onclick="abrirDetalhesInvestimento(' + inv.id + ')">' + _ivTile(inv) +
+    '<div class="mv-info"><div class="ivx-n">' + escHtml(inv.nome) + '</div><div class="ivx-s">' + escHtml((inv.instituicao ? inv.instituicao + ' · ' : '') + _ivCat(inv)) + '</div></div>' +
+    '<div class="ivx-rt"><div class="ivx-v">' + _ivxR(c.saldoComRendimento) + '</div>' + p + '</div></div>';
+}
+function ivxLista() {
+  const box = document.getElementById('ivx-lista'); if (!box) return;
+  const chips = document.getElementById('ivx-chips'), lk = document.getElementById('ivx-todos');
+  if (!investimentos.length) {
+    chips.style.display = 'none'; lk.style.display = 'none';
+    _ivxSet(box, '<div class="ivx-empty">' + ico('trending-up') + '<b>Sua carteira está vazia</b><p>Adicione seu primeiro investimento para acompanhar o patrimônio.</p><button type="button" class="btn-gradient" onclick="abrirModalInvestimento()">Adicionar investimento</button></div>');
+    return;
+  }
+  chips.style.display = '';
+  const tem = k => investimentos.some(i => _ivxGrupo(i) === k);
+  if (_IVX.filtro !== 'todos' && !tem(_IVX.filtro)) _IVX.filtro = 'todos';
+  const opts = [['todos', 'Todos'], ['fixa', 'Renda fixa'], ['var', 'Renda variável']].concat(tem('outros') ? [['outros', 'Outros']] : []);
+  _ivxSet(chips, opts.map(o => '<button type="button" class="' + (_IVX.filtro === o[0] ? 'on' : '') + '" onclick="ivxFiltro(\'' + o[0] + '\')">' + o[1] + '</button>').join(''));
+  const l = investimentos.filter(i => _IVX.filtro === 'todos' || _ivxGrupo(i) === _IVX.filtro), LIM = 5;
+  const vis = _IVX.todos ? l : l.slice(0, LIM);
+  if (l.length > LIM) { lk.style.display = ''; lk.textContent = _IVX.todos ? 'Mostrar menos' : 'Ver todos (' + l.length + ') ›'; } else lk.style.display = 'none';
+  _ivxSet(box, vis.length ? vis.map(_ivxRow).join('') : '<p class="bs-vazio">Nenhum investimento nesta categoria.</p>');
+}
+
+// ---------- 3 · análise da carteira ----------
+function ivxDist() {
+  const box = document.getElementById('ivx-dist'), g = {}; let tot = 0;
+  investimentos.forEach(i => { const v = calcularRentabilidade(i).saldoComRendimento; if (v <= 0) return; const k = _ivCat(i); g[k] = (g[k] || 0) + v; tot += v; });
+  const l = Object.entries(g).sort((a, b) => b[1] - a[1]);
+  if (!tot) { _ivxSet(box, '<p class="bs-vazio" style="margin:0;">Sem saldo investido para distribuir.</p>'); return; }
+  const html = '<div class="ivx-bar">' + l.map(([k, v], i) => '<i data-w="' + (v / tot * 100).toFixed(2) + '" style="background:' + _IV_CORES[i % _IV_CORES.length] + ';"></i>').join('') + '</div>' +
+    l.map(([k, v], i) => '<div class="ivx-leg"><i style="background:' + _IV_CORES[i % _IV_CORES.length] + ';"></i><span>' + escHtml(k) + '</span><em>' + _ivxR(v) + '</em><b>' + (v / tot * 100).toFixed(1).replace('.', ',') + '%</b></div>').join('');
+  if (_ivxSet(box, html)) requestAnimationFrame(() => requestAnimationFrame(() => box.querySelectorAll('.ivx-bar i').forEach(e => e.style.width = e.dataset.w + '%')));
+}
+// série real da rentabilidade acumulada da carteira (mesmas regras de _ivRentHTML); nada é inventado
+function _ivxSerie(per) {
+  const mv = _ivTodasMovs(), hoje = _IV_HOJE(); if (!mv.length) return { msg: 'Ainda não há aportes registrados.' };
+  if (!investimentos.some(_ivCfg)) return { msg: 'Configure a rentabilidade de um investimento para acompanhar a evolução.' };
+  const first = mv[0].d, dias = { '1M': 30, '3M': 91, '6M': 182, '1A': 365 }[per];
+  const ini = dias ? new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - dias) : new Date(first);
+  if (dias && ini < first) return { msg: 'Histórico insuficiente para ' + per + '. Tente um período menor.' };
+  const span = Math.round((hoje - ini) / 864e5); if (span < 1) return { msg: 'Ainda não há histórico suficiente.' };
+  const s0 = _ivSaldoEm(ini), n = Math.min(span, 24), pts = [];
+  for (let k = 0; k <= n; k++) {
+    const d = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + Math.round(span * k / n)); let fl = 0;
+    mv.forEach(m => { if (m.d > ini && m.d <= d) fl += (m.tipo === 'entrada' ? 1 : -1) * m.v; });
+    pts.push({ d, g: _ivSaldoEm(d) - s0 - fl });
+  }
+  let fl = 0, pond = 0; mv.forEach(m => { if (m.d > ini && m.d <= hoje) { const f = (m.tipo === 'entrada' ? 1 : -1) * m.v; fl += f; pond += f * ((hoje - m.d) / (hoje - ini)); } });
+  const den = s0 + pond, rend = pts[pts.length - 1].g;
+  return { pts, rend, pct: den > 0 ? rend / den * 100 : null };
+}
+function ivxPer(p) { _IVX.per = p; _IVX.sig = ''; ivxRent(true); }
+function ivxRent(anim) {
+  const box = document.getElementById('ivx-rent-chart'), val = document.getElementById('ivx-rent-val');
+  document.querySelectorAll('#ivx-per button').forEach(b => b.classList.toggle('on', b.dataset.p === _IVX.per));
+  const sig = _IVX.per + '|' + investimentos.map(i => i.id + ':' + (i.historico || []).length + ':' + (i.rentabilidadeTipo || '') + (i.rentabilidadeValor || '')).join(',') + '|' + _IV_HOJE().getTime();
+  if (sig === _IVX.sig && !anim) return; _IVX.sig = sig;
+  const s = _ivxSerie(_IVX.per);
+  if (s.msg) { box._h = null; box.innerHTML = '<p class="bs-vazio" style="padding:18px 4px;margin:0;">' + s.msg + '</p>'; val.innerHTML = ''; return; }
+  const W = 320, H = 118, px = 4, py = 12, vs = s.pts.map(p => p.g), mn = Math.min(0, ...vs), mx = Math.max(0, ...vs), rg = (mx - mn) || 1;
+  const X = i => px + (W - 2 * px) * i / (s.pts.length - 1), Y = v => H - py - (H - 2 * py) * (v - mn) / rg;
+  const d = s.pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.g).toFixed(1)).join(''), cor = s.rend >= 0 ? 'var(--success)' : 'var(--danger)', cc = s.rend >= 0 ? '#4fe0a6' : '#ee5d68';
+  box.innerHTML = '<svg id="ivx-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Rentabilidade acumulada no período"><defs><linearGradient id="ivx-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + cc + '" stop-opacity=".25"/><stop offset="1" stop-color="' + cc + '" stop-opacity="0"/></linearGradient></defs>' +
+    '<line x1="' + px + '" x2="' + (W - px) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="var(--glass-border)" stroke-dasharray="3 4"/>' +
+    '<path id="ivx-area" d="' + d + 'L' + X(vs.length - 1).toFixed(1) + ' ' + (H - py) + 'L' + X(0).toFixed(1) + ' ' + (H - py) + 'Z" fill="url(#ivx-g)" style="opacity:0;transition:opacity .6s ease .15s;"/>' +
+    '<path id="ivx-line" d="' + d + '" fill="none" stroke="' + cor + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+    '<circle id="ivx-dot" r="3.5" cx="0" cy="0" fill="' + cor + '" style="display:none;"/></svg>';
+  const ln = document.getElementById('ivx-line'), ar = document.getElementById('ivx-area');
+  if (_ivxReduz()) ar.style.opacity = 1; else { try { const L = ln.getTotalLength(); ln.style.strokeDasharray = L; ln.style.strokeDashoffset = L; ln.getBoundingClientRect(); ln.style.transition = 'stroke-dashoffset .75s ease'; requestAnimationFrame(() => { ln.style.strokeDashoffset = 0; ar.style.opacity = 1; }); } catch (e) { ar.style.opacity = 1; } }
+  const base = () => { val.innerHTML = '<span style="color:var(--text-muted);">No período </span><b style="color:' + cor + ';">' + (s.rend > 0 ? '+' : '') + _ivxR(s.rend) + '</b>' + (s.pct !== null ? ' <span style="color:var(--text-muted);">· ' + _ivFmtPct(s.pct, true) + '</span>' : ''); };
+  base();
+  const svg = document.getElementById('ivx-svg'), dot = document.getElementById('ivx-dot');
+  const mover = ev => { const r = svg.getBoundingClientRect(), x = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * W; let k = Math.round((x - px) / (W - 2 * px) * (s.pts.length - 1)); k = Math.max(0, Math.min(s.pts.length - 1, k)); const p = s.pts[k]; dot.style.display = ''; dot.setAttribute('cx', X(k)); dot.setAttribute('cy', Y(p.g)); val.innerHTML = '<span style="color:var(--text-muted);">' + p.d.toLocaleDateString('pt-BR') + ' </span><b>' + (p.g > 0 ? '+' : '') + _ivxR(p.g) + '</b>'; };
+  const sair = () => { dot.style.display = 'none'; base(); };
+  svg.addEventListener('pointermove', mover); svg.addEventListener('pointerdown', mover); svg.addEventListener('pointerleave', sair); svg.addEventListener('pointerup', () => setTimeout(sair, 1200));
+}
+
+// ---------- 5 · últimos aportes (só entradas; retiradas não entram) ----------
+function ivxAportes() {
+  const hoje = _IV_HOJE(), l = [];
+  investimentos.forEach(inv => (inv.historico || []).forEach(h => { const d = parsePtBrDate(h.data); if (h.tipo === 'entrada' && !isNaN(d) && d <= hoje) l.push({ inv, d, v: parseFloat(h.valor) || 0, id: h.id }); }));
+  l.sort((a, b) => b.d - a.d || String(b.id).localeCompare(String(a.id)));
+  _ivxSet(document.getElementById('ivx-aportes'), l.length ? l.slice(0, 3).map(a => '<div class="ivx-row ivx-ap" onclick="abrirDetalhesInvestimento(' + a.inv.id + ')">' + _ivTile(a.inv) + '<div class="mv-info"><div class="ivx-n">' + escHtml(a.inv.nome) + '</div><div class="ivx-s">' + a.d.toLocaleDateString('pt-BR') + '</div></div><div class="ivx-rt"><div class="ivx-v" style="color:var(--success);">+' + _ivxR(a.v) + '</div></div></div>').join('') : '<p class="bs-vazio" style="margin:0;">Nenhum aporte registrado ainda.</p>');
+}
+
+// ---------- orquestra (mesmo nome usado pelo restante do app) ----------
+renderizarCarteira = function () {
+  try { ivxHero(); ivxLista(); ivxDist(); ivxRent(); ivxAportes(); const a = document.getElementById('ivx-analise'); if (a) a.style.display = investimentos.length ? '' : 'none'; } catch (e) { console.error(e); }
+  _IVX.novo = null;
+};
+// feedback ao adicionar um investimento (a regra de cadastro continua a mesma)
+(function () {
+  const _add = addInvestimento;
+  addInvestimento = function () {
+    const antes = new Set(investimentos.map(i => i.id)); _add.apply(this, arguments);
+    const novo = investimentos.find(i => !antes.has(i.id));
+    if (novo) { _IVX.novo = novo.id; _IVX.filtro = 'todos'; _IVX.todos = false; _IVX.sig = ''; toastOk('Investimento adicionado.'); renderizarCarteira(); }
+  };
+  // reanima os valores quando a aba é aberta
+  const sec = document.getElementById('tab-investimentos');
+  if (sec && window.MutationObserver) new MutationObserver(() => { if (sec.classList.contains('active') && !sec._ativa) { sec._ativa = true; _IVX.last = {}; ivxHero(); _IVX.sig = ''; ivxRent(true); } else if (!sec.classList.contains('active')) sec._ativa = false; }).observe(sec, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+
 <script>// ================= PASSKEY (WebAuthn) — desbloqueio do app com Face ID / Touch ID =================
 // A passkey fica no aparelho (Chaves do iCloud). O Vyra guarda só o ID e a chave PÚBLICA, e confere localmente a assinatura
 // da biometria a cada entrada. A senha e o PIN continuam funcionando como alternativa.
@@ -6452,170 +6708,6 @@ function atualizarUIPasskey() {
 }
 (function () { const _vl = verificarLogin; verificarLogin = function () { _vl.apply(this, arguments); try { atualizarUIPasskey(); } catch (e) {} }; })();
 atualizarUIPasskey();
-</script>
-<style>
-#relatorio-print { display: none; }
-@media print {
-  body > *:not(#relatorio-print) { display: none !important; }
-  #relatorio-print { display: block !important; color: #000; background: #fff; font: 12px/1.4 -apple-system, Helvetica, Arial, sans-serif; padding: 8px; }
-  #relatorio-print h1 { font-size: 18px; margin: 0 0 2px; } #relatorio-print h2 { font-size: 14px; margin: 16px 0 6px; }
-  #relatorio-print table { width: 100%; border-collapse: collapse; } #relatorio-print th, #relatorio-print td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ccc; }
-  #relatorio-print .n, #relatorio-print th.n { text-align: right; white-space: nowrap; } #relatorio-print i { color: #555; }
-}
-</style>
-<script>// ================= RECURSOS NOVOS: entrada rápida, tags, saúde financeira e relatório =================
-// ---- Entrada rápida: interpreta frases como "mercado 45,90 ontem débito #casa" (tudo local, sem IA e sem rede) ----
-function _rSemAcento(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
-const _R_CATS = [
-  ['Mercado', /supermercado|mercado|padaria|acougue|hortifruti|feira|atacadao|sacolao/],
-  ['Transporte', /uber|99pop|taxi|onibus|metro|passagem|bilhete|pedagio|estacionamento/],
-  ['Veículo', /gasolina|combustivel|etanol|posto|oficina|mecanico|ipva|seguro auto|lavagem|pneu/],
-  ['Farmácia', /farmacia|remedio|drogaria|medicamento/],
-  ['Saúde', /medico|consulta|exame|dentista|hospital|plano de saude|psicolog|terapia/],
-  ['Assinaturas', /netflix|spotify|disney|prime|youtube|assinatura|icloud|hbo|max\b|globoplay|deezer/],
-  ['Moradia', /aluguel|condominio|luz|energia|agua|internet|gas\b|iptu|reforma|conserto/],
-  ['Educação', /escola|faculdade|curso|mensalidade|livro|material escolar/],
-  ['Beleza', /salao|cabelo|barbeiro|barbearia|manicure|estetica|perfume|maquiagem/],
-  ['Lazer', /restaurante|almoco|jantar|lanche|pizza|hamburguer|ifood|bar\b|cinema|show|ingresso|viagem|hotel|jogo|churrasco|cafe|sorvete/],
-  ['Serviços', /servico|encanador|eletricista|diarista|lavanderia|cartorio|taxa/],
-];
-function _rValor(tok) {
-  tok = tok.replace(/^r\$\s*/i, '');
-  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(tok)) return parseFloat(tok.replace(/\./g, '').replace(',', '.'));
-  return parseFloat(tok.replace(',', '.'));
-}
-function parseEntradaRapida(texto, hoje) {
-  hoje = hoje || new Date(); const r = { valor: null, desc: '', data: null, metodo: null, categoria: null, tags: [], parcelas: null };
-  let s = ' ' + String(texto || '').trim() + ' ';
-  s = s.replace(/#([\p{L}\p{N}_-]+)/gu, (_, t) => { r.tags.push(t.toLowerCase()); return ' '; });
-  const sa = () => _rSemAcento(s);
-  // parcelas: "3x", "em 3 vezes"
-  let m = /\b(?:em\s+)?(\d{1,2})\s*(?:x|vezes)\b/i.exec(s);
-  if (m) { r.parcelas = parseInt(m[1]); s = s.replace(m[0], ' '); }
-  // data
-  const d0 = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
-  const mk = (a, mm, dd) => { const x = new Date(a, mm, dd); return (x.getMonth() === mm && x.getDate() === dd) ? x : null; };
-  if ((m = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(s))) {
-    let a = m[3] ? parseInt(m[3]) : d0.getFullYear(); if (a < 100) a += 2000;
-    const x = mk(a, parseInt(m[2]) - 1, parseInt(m[1])); if (x) { r.data = x; s = s.replace(m[0], ' '); }
-  } else if (/\banteontem\b/i.test(sa())) { r.data = new Date(d0); r.data.setDate(r.data.getDate() - 2); s = s.replace(/anteontem/i, ' '); }
-  else if (/\bontem\b/i.test(sa())) { r.data = new Date(d0); r.data.setDate(r.data.getDate() - 1); s = s.replace(/ontem/i, ' '); }
-  else if (/\bhoje\b/i.test(s)) { r.data = d0; s = s.replace(/hoje/i, ' '); }
-  else if ((m = /\bdia\s+(\d{1,2})\b/i.exec(s))) {
-    let x = mk(d0.getFullYear(), d0.getMonth(), parseInt(m[1])); if (x && x > d0) x = mk(d0.getFullYear(), d0.getMonth() - 1, parseInt(m[1]));
-    if (x) { r.data = x; s = s.replace(m[0], ' '); }
-  }
-  // método
-  const meth = [['Pix', /\bpix\b/], ['Débito', /\bdebito\b/], ['Crédito', /\b(credito|cartao)\b/], ['Dinheiro', /\b(dinheiro|especie)\b/]];
-  for (const [nome, re] of meth) { const t = sa(); if (re.test(t)) { r.metodo = nome; s = s.replace(new RegExp(re.source.replace(/credito/, '(?:crédito|credito)').replace(/debito/, '(?:débito|debito)').replace(/cartao/, '(?:cartão|cartao)').replace(/especie/, '(?:espécie|especie)'), 'i'), ' '); break; } }
-  s = s.replace(/\bno\s+(?=\s)/gi, ' ');
-  // valor: primeiro número que sobrou
-  m = /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/i.exec(s);
-  if (m) { const v = _rValor(m[0].trim()); if (v > 0) { r.valor = Math.round(v * 100) / 100; s = s.replace(m[0], ' '); } }
-  // categoria
-  const t = _rSemAcento(s);
-  for (const [nome, re] of _R_CATS) if (re.test(t)) { r.categoria = nome; break; }
-  // descrição
-  let d = s.replace(/\b(reais|real|r\$)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-  d = d.replace(/^(gastei|paguei|comprei|gasto|despesa|foi|fui|no|na|em|de|com|o|a|um|uma)\s+/i, '').replace(/^(gastei|paguei|comprei|no|na|em|de|com|o|a)\s+/i, '').replace(/\s+(no|na|em|de|com|por|à|a)$/i, '').trim();
-  r.desc = d ? d.charAt(0).toUpperCase() + d.slice(1) : '';
-  return r;
-}
-
-// ---- Campos novos do formulário de despesa: data, tags e entrada rápida ----
-function _hojeISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function _dataCompraForm() {   // data escolhida no formulário (nunca no futuro, para não contar como já pago algo que ainda não aconteceu)
-  const v = (document.getElementById('gasto-data') || {}).value, hoje = new Date();
-  if (!v) return toPtBrString(hoje);
-  const p = v.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]);
-  return (isNaN(d) || d > hoje) ? toPtBrString(hoje) : toPtBrString(d);
-}
-function _tagsDoTexto(txt) {
-  const out = []; String(txt || '').split(/[\s,;]+/).forEach(t => { t = t.replace(/^#+/, '').toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, ''); if (t && t.length <= 24 && !out.includes(t) && out.length < 5) out.push(t); });
-  return out;
-}
-function aplicarTagsNovos(qtd) {
-  const tags = _tagsDoTexto((document.getElementById('gasto-tags') || {}).value);
-  if (!tags.length || !qtd) return;
-  for (let i = 0; i < qtd && i < gastos.length; i++) gastos[i].tags = tags.slice();
-  salvarDados();
-}
-(function () {
-  const _amg = abrirModalGasto;
-  abrirModalGasto = function () {
-    _amg.apply(this, arguments);
-    const di = document.getElementById('gasto-data'); if (di) { di.max = _hojeISO(); di.value = _hojeISO(); }
-    ['gasto-tags', 'gasto-rapido'].forEach(i => { const e = document.getElementById(i); if (e) e.value = ''; });
-  };
-})();
-function preencherRapido() {
-  const el = document.getElementById('gasto-rapido'), txt = el.value.trim(); if (!txt) return el.focus();
-  const r = parseEntradaRapida(txt, new Date());
-  if (!r.valor) { toastOk('Não achei o valor. Ex.: mercado 45,90 ontem débito'); return; }
-  document.getElementById('gasto-valor').value = String(r.valor);
-  if (r.desc) document.getElementById('gasto-desc').value = r.desc;
-  if (r.categoria) document.getElementById('gasto-categoria').value = r.categoria;
-  const met = document.getElementById('gasto-metodo');
-  if (r.metodo) { met.value = r.metodo; met.dispatchEvent(new Event('change')); }
-  if (r.parcelas && r.metodo === 'Crédito') document.getElementById('gasto-parcelas').value = String(r.parcelas);
-  if (r.data) { const d = r.data > new Date() ? new Date() : r.data; document.getElementById('gasto-data').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  if (r.tags.length) document.getElementById('gasto-tags').value = r.tags.map(t => '#' + t).join(' ');
-  sincChips();
-  toastOk(r.metodo === 'Crédito' ? 'Preenchido. Escolha o cartão e o vencimento da fatura.' : 'Preenchido. Confira e toque em Adicionar.');
-}
-
-// ---- Saúde financeira do mês (critérios simples e explicados; nada de nota misteriosa) ----
-function _saudeItens(mes) {
-  const cur = obterMesAtual(), tot = calcularTotaisDoMes(mes), rec = tot.ganhos, desp = tot.gastos, it = [];
-  const cls = p => p >= 80 ? 'ok' : (p >= 50 ? 'at' : 'ru');
-  if (rec > 0) {
-    const tx = (rec - desp) / rec, p = tx >= .2 ? 100 : tx >= .1 ? 70 : tx >= 0 ? 40 : 10;
-    it.push({ nome: 'Quanto sobra da renda', pts: p, txt: tx >= 0 ? 'Você guardou ' + Math.round(tx * 100) + '% das receitas do mês.' : 'Você gastou ' + Math.round(-tx * 100) + '% a mais do que recebeu.', meta: 'Ideal: guardar 20% ou mais.' });
-  }
-  const lim = obterLimiteMensal();
-  if (lim > 0) {
-    const r = desp / lim, p = r <= .8 ? 100 : r <= 1 ? 70 : r <= 1.2 ? 35 : 10;
-    it.push({ nome: 'Limite mensal de gastos', pts: p, txt: 'Você usou ' + Math.round(r * 100) + '% do limite de R$ ' + fmtBR(lim) + '.', meta: 'Ideal: ficar abaixo de 80%.' });
-  }
-  if (mes === cur && despesasFixas.length) {
-    const pagos = fixosPagos[cur] || [], hoje = new Date().getDate();
-    const atr = despesasFixas.filter(f => !(pagos.includes(f.id) || fixoPagoNaCompetencia(f.id, cur)) && parseInt(f.vencimento) < hoje).length;
-    it.push({ nome: 'Contas fixas em dia', pts: atr === 0 ? 100 : atr === 1 ? 50 : 15, txt: atr === 0 ? 'Nenhuma conta fixa atrasada.' : atr + (atr === 1 ? ' conta fixa atrasada.' : ' contas fixas atrasadas.'), meta: 'Ideal: nenhuma atrasada.' });
-  }
-  it.forEach(x => x.cls = cls(x.pts));
-  return it;
-}
-function renderizarSaude() {
-  const box = document.getElementById('an-saude'); if (!box || !document.getElementById('tab-analise').classList.contains('active')) return;
-  try {
-    const mes = window._anMes || obterMesAtual(), it = _saudeItens(mes);
-    if (!it.length) { box.innerHTML = '<p class="hc-sub" style="text-align:center;">Registre receitas e despesas (ou defina um limite mensal) para ver a saúde financeira do mês.</p>'; return; }
-    const sc = Math.round(it.reduce((a, x) => a + x.pts, 0) / it.length), lab = sc >= 80 ? 'Ótima' : sc >= 60 ? 'Boa' : sc >= 40 ? 'Atenção' : 'Crítica';
-    const cor = c => c === 'ok' ? 'var(--success)' : c === 'at' ? 'var(--warning)' : 'var(--danger)';
-    box.innerHTML = '<div class="glass" style="padding:16px 18px;margin-bottom:14px;"><div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;"><b style="font-size:1.6rem;">' + sc + '<span style="font-size:.85rem;font-weight:500;opacity:.7;"> / 100</span></b><b style="color:' + cor(sc >= 80 ? 'ok' : sc >= 50 ? 'at' : 'ru') + ';">' + lab + '</b></div>' +
-      it.map(x => '<div style="padding:8px 0;border-top:1px solid var(--glass-border);"><div style="display:flex;justify-content:space-between;gap:8px;font-size:.9rem;"><span>' + x.nome + '</span><b style="color:' + cor(x.cls) + ';">' + x.pts + '</b></div><div class="hc-sub" style="margin:2px 0 0;">' + escHtml(x.txt) + ' ' + x.meta + '</div></div>').join('') +
-      '<p class="hc-sub" style="margin:10px 0 0;">Nota calculada só com os seus dados do mês, no aparelho.</p></div>';
-  } catch (e) { console.error(e); }
-}
-(function () { const _ra = renderizarAnalise; renderizarAnalise = function () { _ra.apply(this, arguments); renderizarSaude(); }; })();
-
-// ---- Relatório mensal em PDF (usa o "Imprimir > Salvar em PDF" do aparelho) ----
-function exportarRelatorio() {
-  try {
-    const mes = window._anMes || obterMesAtual(), tot = calcularTotaisDoMes(mes), cats = obterGastosPorCategoriaComp(mes);
-    const movs = obterHistoricoMixado().filter(m => _mvKey(m) === mes).sort((a, b) => a._dataObj - b._dataObj);
-    const R = v => 'R$ ' + fmtBR(v), nome = escHtml(localStorage.getItem('financas_user') || '');
-    const soma = Object.values(cats).reduce((a, b) => a + b, 0) || 1;
-    const catRows = Object.keys(cats).sort((a, b) => cats[b] - cats[a]).map(k => '<tr><td>' + escHtml(t(k) || k) + '</td><td class="n">' + R(cats[k]) + '</td><td class="n">' + Math.round(cats[k] / soma * 100) + '%</td></tr>').join('');
-    const movRows = movs.map(m => { const ent = m._tipoObj === 'entrada' || m._tipoObj === 'resgate'; return '<tr><td>' + escHtml(m.data) + '</td><td>' + escHtml(m.desc) + (m.tags && m.tags.length ? ' <i>' + m.tags.map(x => '#' + escHtml(x)).join(' ') + '</i>' : '') + '</td><td>' + escHtml(t(m.categoria) || m.categoria || '') + '</td><td class="n">' + (ent ? '+' : '-') + R(m.valor) + '</td></tr>'; }).join('');
-    let box = document.getElementById('relatorio-print'); if (!box) { box = document.createElement('div'); box.id = 'relatorio-print'; document.body.appendChild(box); }
-    box.innerHTML = '<h1>Vyra · Relatório de ' + _mesLabel(mes) + '</h1><p>' + nome + (nome ? ' · ' : '') + 'gerado em ' + new Date().toLocaleDateString('pt-BR') + '</p>' +
-      '<table><tr><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr><tr><td class="n">' + R(tot.ganhos) + '</td><td class="n">' + R(tot.gastos) + '</td><td class="n">' + R(tot.saldo) + '</td></tr></table>' +
-      '<h2>Despesas por categoria</h2><table>' + (catRows || '<tr><td>Sem despesas no mês.</td></tr>') + '</table>' +
-      '<h2>Movimentações</h2><table><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="n">Valor</th></tr>' + (movRows || '<tr><td colspan="4">Sem movimentações.</td></tr>') + '</table>';
-    setTimeout(() => window.print(), 150);
-  } catch (e) { console.error(e); toastOk('Não foi possível gerar o relatório.'); }
-}
 </script>
 </body>
 </html>
