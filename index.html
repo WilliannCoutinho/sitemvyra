@@ -6742,8 +6742,8 @@ calcularProjecao = function () {
 .ivx-tool { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; min-height: 96px; padding: 14px; border-radius: 18px; background: var(--glass-bg); border: 1px solid var(--glass-border); color: var(--text-main); transition: transform .15s, background .2s, border-color .2s; }
 .ivx-tool:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .ivx-tool:active { transform: scale(.96); background: var(--surface-2); }
-.ivx-ti { width: 34px; height: 34px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: hsl(var(--h) 70% 55% / .16); color: hsl(var(--h) 80% 70%); } .ivx-ti svg, .ivx-ti i { width: 18px; height: 18px; }
-html[data-theme="light"] .ivx-ti { background: hsl(var(--h) 60% 45% / .13); color: hsl(var(--h) 60% 32%); }
+.ivx-ti { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: flex-start; background: none; color: var(--text-main); opacity: .85; } .ivx-ti svg, .ivx-ti i { width: 18px; height: 18px; }
+html[data-theme="light"] .ivx-ti { background: none; color: var(--text-main); }
 .ivx-tn { font-size: .86rem; font-weight: 600; line-height: 1.2; }
 .ivx-tb { font-size: .7rem; color: var(--text-muted); line-height: 1.2; } #inv-ctx-calc:not(:empty)::before, #inv-ctx-metas:not(:empty)::before, #inv-ctx-apos:not(:empty)::before { content: ' · '; }
 .ivx-ap { cursor: pointer; }
@@ -7153,6 +7153,86 @@ html[data-theme="light"] .sl-btn{background:#fff}
   window.addEventListener('load',function(){
     render(); V.start();
   });
+})();
+</script>
+<style id="modal-std-css">
+/* ===== Padrão único de modais (mobile first) ===== */
+.modal-overlay, #cat-modal { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; height: var(--vvh, 100%); }
+.modal-overlay:not(.sheet-ov) { padding: calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)) !important; }
+/* painéis centrais (.glass): altura = espaço útil, rolagem só interna */
+.modal-overlay:not(.sheet-ov) > .glass { max-height: calc(var(--vvh, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px) !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* bottom sheets */
+.sheet { --sheet-bg: var(--bg-color); max-height: min(90%, calc(var(--vvh, 100dvh) - env(safe-area-inset-top) - 16px)) !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+html:not([data-theme="light"]) .sheet, html:not([data-theme="light"]) #cat-modal .cs-sheet { --sheet-bg: #0b1342; }
+html[data-theme="light"] .sheet, html[data-theme="light"] #cat-modal .cs-sheet { --sheet-bg: #f7f8f3; }
+.sheet.full { height: min(94%, calc(var(--vvh, 100dvh) - env(safe-area-inset-top) - 16px)); }
+/* cabeçalho sempre visível; ações principais sempre acessíveis */
+.sheet:not(.full) > .sheet-head { position: sticky; top: -9px; z-index: 5; background: var(--sheet-bg); padding: 9px 0 10px; margin-bottom: 8px; }
+.sheet:not(.full) > .sheet-actions { position: sticky; bottom: calc(-18px - env(safe-area-inset-bottom)); z-index: 5; background: var(--sheet-bg); padding: 10px 0 calc(18px + env(safe-area-inset-bottom)); margin-bottom: calc(-18px - env(safe-area-inset-bottom)); box-shadow: 0 -10px 14px -12px rgba(0,0,0,.35); }
+#cat-modal .cs-sheet { max-height: min(90%, calc(var(--vvh, 100dvh) - env(safe-area-inset-top) - 16px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* trava da página de fundo (iOS/PWA): a posição é restaurada ao fechar */
+html.modal-lock { overflow: hidden; overscroll-behavior: none; }
+html.modal-lock:not(.login-lock) body { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden; }
+/* celulares: campos e espaçamentos mais compactos */
+@media (max-width: 520px) {
+  .sheet { padding-left: 16px; padding-right: 16px; }
+  .sheet .fld, .sheet select.fld, .sheet input.fld { padding-top: 10px; padding-bottom: 10px; }
+  .sheet .fl { margin-top: 10px; }
+  .sheet-head { margin-bottom: 12px; }
+}
+@media (max-height: 700px) { .sheet-grab { margin-bottom: 8px; } .sheet .amount { margin-top: 2px; margin-bottom: 8px; } }
+</style>
+<script id="modal-std">
+(function () {
+  var SEL = '.modal-overlay,#cat-modal';
+  var travado = false, y0 = 0, ty = 0, tx = 0;
+  function visivel(e) { return getComputedStyle(e).display !== 'none'; }
+  function algumAberto() { var l = document.querySelectorAll(SEL); for (var i = 0; i < l.length; i++) if (visivel(l[i])) return true; return false; }
+  function travar() {
+    if (travado) return; travado = true;
+    var h = document.documentElement; y0 = window.pageYOffset || 0;
+    if (!h.classList.contains('login-lock')) document.body.style.top = (-y0) + 'px';
+    h.classList.add('modal-lock');
+  }
+  function liberar() {
+    if (!travado) return; travado = false;
+    var h = document.documentElement; h.classList.remove('modal-lock'); document.body.style.top = '';
+    if (!h.classList.contains('login-lock')) window.scrollTo(0, y0);
+  }
+  function atualizar() { if (algumAberto()) travar(); else liberar(); }
+  var pend = false;
+  function agendar() { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; atualizar(); }); }
+  new MutationObserver(function (ms) {
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i];
+      if (m.type === 'attributes') { if (m.target.matches && m.target.matches(SEL)) return agendar(); }
+      else { var a = Array.prototype.concat.call([], Array.prototype.slice.call(m.addedNodes), Array.prototype.slice.call(m.removedNodes)); for (var j = 0; j < a.length; j++) if (a[j].nodeType === 1 && a[j].matches && (a[j].matches(SEL) || a[j].querySelector(SEL))) return agendar(); }
+    }
+  }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class'] });
+
+  // gestos: só o conteúdo interno do popup rola; nada vaza para a página de trás
+  function rolavel(el, raiz, eixoY) {
+    while (el && el !== document.documentElement) {
+      var cs = getComputedStyle(el), ov = eixoY ? cs.overflowY : cs.overflowX;
+      if ((ov === 'auto' || ov === 'scroll') && (eixoY ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1)) return el;
+      if (el === raiz) break; el = el.parentElement;
+    }
+    return null;
+  }
+  document.addEventListener('touchstart', function (e) { if (!travado || e.touches.length !== 1) return; ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!travado || e.touches.length !== 1) return;
+    var t = e.target; if (!t || !t.closest) return;
+    if (t.closest('input[type=range]')) return;
+    var raiz = t.closest(SEL); if (!raiz) { e.preventDefault(); return; }
+    var dy = e.touches[0].clientY - ty, dx = e.touches[0].clientX - tx;
+    if (Math.abs(dx) > Math.abs(dy)) { if (!rolavel(t, raiz, false)) e.preventDefault(); return; }
+    var sc = rolavel(t, raiz, true);
+    if (!sc) { e.preventDefault(); return; }
+    if ((dy > 0 && sc.scrollTop <= 0) || (dy < 0 && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1)) e.preventDefault();
+  }, { passive: false });
+  window.addEventListener('pageshow', agendar);
+  atualizar();
 })();
 </script>
 </body>
