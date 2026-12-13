@@ -1,6 +1,280 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script id="vyra-sync-core">
+/* VYRA SYNC — conta por e-mail e senha (Supabase Auth) + sincronização por chave com regra "última alteração vence". */
+(function () {
+  'use strict';
+  var CFG = window.VYRA_SYNC_CFG = window.VYRA_SYNC_CFG || {
+    url: 'https://sadrmmogpqodasivbrvf.supabase.co',
+    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNhZHJtbW9ncHFvZGFzaXZicnZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4MTU0OTUsImV4cCI6MjExMDM5MTQ5NX0.ZS5MRKeXVXQ90OaH_ChLH40umuvtIY-mW_2yiMI8iLw',
+    _: 0
+  };
+  var P = Storage.prototype, rawSet = P.setItem, rawRem = P.removeItem, rawGet = P.getItem;
+  var EXCL = ['password', 'pin', 'passkey', 'authenticated', 'tema', 'autolock', 'push_ativo', 'agenda_notif', 'taxas', 'taxas_data', 'ocultos', 'alertas_ok'];
+  var DADOS = ['gastos', 'ganhos_mensal', 'fixos', 'parcelas', 'cartoes', 'investimentos', 'metas', 'orcamentos', 'lembretes', 'dividas', 'pagamentos_fixos', 'recorrencias', 'receitas_previstas', 'fixos_pagos', 'limite_mensal'];
+  function syncable(k) { return typeof k === 'string' && k.indexOf('financas_') === 0 && EXCL.indexOf(k.slice(9)) < 0; }
+  function jget(k, d) { try { var v = rawGet.call(localStorage, k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function jset(k, v) { try { rawSet.call(localStorage, k, JSON.stringify(v)); } catch (e) {} }
+
+  var MT = jget('vyra_mt', {});        // chave -> {t, d}
+  var DIRTY = jget('vyra_dirty', []);  // chaves a enviar
+  var applying = false, booting = true;
+  var S = { status: 'off', last: jget('vyra_sync', {}).last || 0, err: '' };
+  var listeners = [];
+  function emit() { listeners.forEach(function (f) { try { f(S); } catch (e) {} }); }
+
+  window.addEventListener('load', function () { setTimeout(function () { booting = false; }, 1500); });
+
+  P.setItem = function (k, v) {
+    if (this !== localStorage || applying || !syncable(k)) return rawSet.call(this, k, v);
+    var old = rawGet.call(this, k), nv = String(v);
+    rawSet.call(this, k, v);
+    if (old !== nv) touch(k, false);
+  };
+  P.removeItem = function (k) {
+    if (this !== localStorage || applying || !syncable(k)) return rawRem.call(this, k);
+    var had = rawGet.call(this, k) !== null;
+    rawRem.call(this, k);
+    if (had) touch(k, true);
+  };
+  function touch(k, d) {
+    if (booting) { if (!MT[k]) { MT[k] = { t: Date.now(), d: d }; jset('vyra_mt', MT); } return; }
+    MT[k] = { t: Date.now(), d: d }; jset('vyra_mt', MT);
+    if (DIRTY.indexOf(k) < 0) DIRTY.push(k); jset('vyra_dirty', DIRTY);
+    if (auth()) schedulePush(2000);
+  }
+
+  // ---------- autenticação ----------
+  function auth() { return jget('vyra_auth', null); }
+  function saveAuth(a) { if (a) jset('vyra_auth', a); else rawRem.call(localStorage, 'vyra_auth'); }
+  function hdr(tok) { return { apikey: CFG.key, Authorization: 'Bearer ' + (tok || CFG.key), 'Content-Type': 'application/json' }; }
+  function userInfo(u) {
+    var m = (u && u.user_metadata) || {};
+    return { id: u.id, email: u.email || m.email || '', name: m.full_name || m.name || '', avatar: m.avatar_url || m.picture || '' };
+  }
+  function siteUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+
+  function sessFrom(j) { return { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)), user: userInfo(j.user || {}) }; }
+  function authCall(path, body) {
+    return fetch(CFG.url + path, { method: 'POST', headers: hdr(), body: JSON.stringify(body) })
+      .then(function (r) { return r.text().then(function (t) { var j = {}; try { j = JSON.parse(t); } catch (e) {} return { ok: r.ok, status: r.status, j: j }; }); });
+  }
+  function msgErr(res) {
+    var j = res.j || {}, m = String(j.msg || j.error_description || j.message || j.error || '');
+    if (/invalid login/i.test(m)) return 'E-mail ou senha incorretos.';
+    if (/already registered|already been registered/i.test(m)) return 'Este e-mail já tem conta. Use "Entrar".';
+    if (/not confirmed/i.test(m)) return 'Confirme seu e-mail pela mensagem que enviamos e tente de novo.';
+    if (/at least|weak/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
+    if (/valid email|invalid.*email|unable to validate email/i.test(m)) return 'Digite um e-mail válido.';
+    if (res.status === 429 || /rate limit|too many/i.test(m)) return 'Muitas tentativas. Aguarde alguns minutos.';
+    return m || 'Não foi possível concluir. Tente novamente.';
+  }
+  function falha(e) { throw (e instanceof Error && e.message && !/Failed to fetch|NetworkError|Load failed/i.test(e.message)) ? e : new Error('Sem conexão. Verifique a internet e tente de novo.'); }
+  function validar(email, pw) {
+    email = String(email || '').trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Digite um e-mail válido.');
+    if (String(pw || '').length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.');
+    return email;
+  }
+  function entrar(email, pw) {
+    return Promise.resolve().then(function () { email = validar(email, pw); return authCall('/auth/v1/token?grant_type=password', { email: email, password: pw }); })
+      .then(function (res) { if (!res.ok) throw new Error(msgErr(res)); saveAuth(sessFrom(res.j)); return vincular().then(function () { return { ok: true }; }); }).catch(falha);
+  }
+  function criar(email, pw) {
+    return Promise.resolve().then(function () { email = validar(email, pw); return authCall('/auth/v1/signup', { email: email, password: pw }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(msgErr(res));
+        if (res.j.access_token) { saveAuth(sessFrom(res.j)); return vincular().then(function () { return { ok: true }; }); }
+        return { ok: true, confirmar: true };
+      }).catch(falha);
+  }
+  function recuperar(email) {
+    return Promise.resolve().then(function () { email = String(email || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Digite seu e-mail no campo acima.'); return authCall('/auth/v1/recover', { email: email }); })
+      .then(function (res) { if (!res.ok) throw new Error(msgErr(res)); return { ok: true }; }).catch(falha);
+  }
+
+  var refreshing = null;
+  function token() {
+    var a = auth(); if (!a) return Promise.resolve(null);
+    if (a.expires_at * 1000 - Date.now() > 60000) return Promise.resolve(a.access_token);
+    if (refreshing) return refreshing;
+    refreshing = fetch(CFG.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: hdr(), body: JSON.stringify({ refresh_token: a.refresh_token }) })
+      .then(function (r) {
+        if (r.status === 400 || r.status === 401) { S.status = 'expired'; saveAuth(null); emit(); return null; }
+        if (!r.ok) throw new Error('refresh ' + r.status);
+        return r.json().then(function (j) {
+          var n = { access_token: j.access_token, refresh_token: j.refresh_token || a.refresh_token, expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)), user: j.user ? userInfo(j.user) : a.user };
+          saveAuth(n); return n.access_token;
+        });
+      }).finally(function () { refreshing = null; });
+    return refreshing;
+  }
+  function api(path, opt) {
+    return token().then(function (t) {
+      if (!t) throw new Error('sem sessão');
+      opt = opt || {}; opt.headers = Object.assign(hdr(t), opt.headers || {});
+      return fetch(CFG.url + path, opt).then(function (r) {
+        if (!r.ok) return r.text().then(function (x) { throw new Error(r.status + ' ' + x.slice(0, 160)); });
+        return r.status === 204 ? null : r.json();
+      });
+    });
+  }
+
+  // ---------- envio ----------
+  var pushTimer = null, pushing = false;
+  function schedulePush(ms) { clearTimeout(pushTimer); pushTimer = setTimeout(push, ms); }
+  function itemFor(k) {
+    var m = MT[k] || { t: Date.now(), d: false }, v = rawGet.call(localStorage, k);
+    if (v === null) return { key: k, value: null, mt: m.t, deleted: true };
+    return { key: k, value: v, mt: m.t, deleted: false };
+  }
+  function push() {
+    if (pushing || !auth() || !navigator.onLine) return Promise.resolve();
+    if (!DIRTY.length) return Promise.resolve();
+    pushing = true; S.status = 'syncing'; emit();
+    var keys = DIRTY.slice(), batches = [], cur = [], size = 0;
+    keys.forEach(function (k) { var it = itemFor(k), s = (it.value || '').length; if (cur.length && (size + s > 1500000 || cur.length >= 100)) { batches.push(cur); cur = []; size = 0; } cur.push(it); size += s; });
+    if (cur.length) batches.push(cur);
+    var p = Promise.resolve();
+    batches.forEach(function (b) {
+      p = p.then(function () { return api('/rest/v1/rpc/kv_push', { method: 'POST', body: JSON.stringify({ items: b }) }); })
+        .then(function () { b.forEach(function (it) { var i = DIRTY.indexOf(it.key); if (i >= 0 && (MT[it.key] || {}).t === it.mt) DIRTY.splice(i, 1); }); jset('vyra_dirty', DIRTY); });
+    });
+    return p.then(function () { S.status = 'ok'; S.err = ''; S.last = Date.now(); saveSync({ last: S.last }); })
+      .catch(function (e) { S.status = 'error'; S.err = String(e.message || e); schedulePush(30000); })
+      .finally(function () { pushing = false; emit(); if (DIRTY.length && S.status === 'ok') schedulePush(1500); });
+  }
+  function saveSync(o) { var s = jget('vyra_sync', {}); Object.keys(o).forEach(function (k) { s[k] = o[k]; }); jset('vyra_sync', s); }
+
+  // ---------- recebimento ----------
+  function fetchRows(since) {
+    var out = [];
+    function page(from) {
+      return api('/rest/v1/user_kv?select=key,value,mt,deleted&mt=gt.' + since + '&order=mt.asc&limit=1000&offset=' + from)
+        .then(function (rows) { out = out.concat(rows); return rows.length === 1000 ? page(from + 1000) : out; });
+    }
+    return page(0);
+  }
+  function aplicar(rows, force) {
+    var changed = [];
+    applying = true;
+    try {
+      rows.forEach(function (r) {
+        if (!syncable(r.key)) return;
+        var lm = (MT[r.key] || {}).t || 0;
+        if (!force && r.mt <= lm) return;
+        var cur = rawGet.call(localStorage, r.key);
+        if (r.deleted) { if (cur !== null) { rawRem.call(localStorage, r.key); changed.push(r.key); } }
+        else if (cur !== r.value) { rawSet.call(localStorage, r.key, r.value); changed.push(r.key); }
+        MT[r.key] = { t: r.mt, d: !!r.deleted };
+        var i = DIRTY.indexOf(r.key); if (i >= 0 && !force) { /* local mais novo seria ignorado acima */ }
+        if (i >= 0 && force) DIRTY.splice(i, 1);
+      });
+    } finally { applying = false; }
+    jset('vyra_mt', MT); jset('vyra_dirty', DIRTY);
+    return changed;
+  }
+  var pulling = false;
+  function pull(opts) {
+    opts = opts || {};
+    if (pulling || !auth() || !navigator.onLine) return Promise.resolve([]);
+    pulling = true; S.status = 'syncing'; emit();
+    var since = opts.all ? 0 : Math.max(0, (jget('vyra_sync', {}).since || 0) - 3600000);
+    return fetchRows(since).then(function (rows) {
+      var max = rows.reduce(function (m, r) { return Math.max(m, r.mt); }, jget('vyra_sync', {}).since || 0);
+      var ch = aplicar(rows, !!opts.force);
+      if (opts.force) {
+        var cloud = {}; rows.forEach(function (r) { if (!r.deleted) cloud[r.key] = 1; });
+        applying = true; try { for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (syncable(k) && !cloud[k]) { rawRem.call(localStorage, k); ch.push(k); delete MT[k]; } } } finally { applying = false; }
+        jset('vyra_mt', MT);
+      }
+      saveSync({ since: max, last: Date.now() }); S.last = Date.now(); S.status = 'ok'; S.err = '';
+      return ch;
+    }).catch(function (e) { S.status = 'error'; S.err = String(e.message || e); return []; })
+      .finally(function () { pulling = false; emit(); });
+  }
+
+  // ---------- vínculo da conta / primeira sincronização ----------
+  function hasLocalData() {
+    return DADOS.some(function (k) {
+      var v = rawGet.call(localStorage, 'financas_' + k); if (!v) return false;
+      try { var j = JSON.parse(v); if (Array.isArray(j)) return j.length > 0; if (j && typeof j === 'object') return Object.keys(j).length > 0; return j !== null && j !== '' && j !== 0; } catch (e) { return true; }
+    });
+  }
+  function localSnapshot() { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (syncable(k)) o[k] = rawGet.call(localStorage, k); } return o; }
+  function pushAll() {
+    var now = Date.now();
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (syncable(k)) { MT[k] = { t: now + i, d: false }; if (DIRTY.indexOf(k) < 0) DIRTY.push(k); } }
+    jset('vyra_mt', MT); jset('vyra_dirty', DIRTY);
+    return push();
+  }
+  var askChoice = null; // definido pela UI: () => Promise<'cloud'|'local'|null>
+  function reloadSoon() { try { sessionStorage.setItem('vyra_reload_at', String(Date.now())); } catch (e) {} setTimeout(function () { location.reload(); }, 300); }
+
+  function vincular() {
+    var a = auth(); if (!a) return Promise.resolve();
+    var st = jget('vyra_sync', {});
+    if (st.uid === a.user.id) return pull().then(function (ch) { return push().then(function () { return ch; }); }).then(function (ch) { if (ch.length) notifyChanged(ch); });
+    S.status = 'syncing'; emit();
+    return fetchRows(0).then(function (rows) {
+      var cloudHas = rows.some(function (r) { return !r.deleted; });
+      var localHas = hasLocalData();
+      function done(reload) { saveSync({ uid: a.user.id, since: 0 }); if (reload) reloadSoon(); }
+      if (!cloudHas) { saveSync({ uid: a.user.id, since: 0 }); return pushAll(); }
+      if (!localHas) { return pull({ all: true, force: true }).then(function (ch) { saveSync({ uid: a.user.id }); if (ch.length) reloadSoon(); }); }
+      return (askChoice ? askChoice(rows) : Promise.resolve(null)).then(function (c) {
+        if (c === 'cloud') {
+          jset('vyra_backup_local', { em: Date.now(), dados: localSnapshot() });
+          return pull({ all: true, force: true }).then(function (ch) { saveSync({ uid: a.user.id }); reloadSoon(); });
+        }
+        if (c === 'local') { saveSync({ uid: a.user.id, since: 0 }); return pushAll(); }
+        S.status = 'pending'; emit();
+      });
+    }).catch(function (e) { S.status = 'error'; S.err = String(e.message || e); emit(); });
+  }
+
+  function notifyChanged(ch) {
+    // dados novos vindos de outro aparelho: recarrega quando for seguro (sem modais/campos em uso)
+    var tries = 0;
+    (function tentar() {
+      var recent = parseInt(sessionStorage.getItem('vyra_reload_at') || '0', 10);
+      var aberto = Array.prototype.some.call(document.querySelectorAll('.modal-overlay,#cat-modal,#sync-modal'), function (e) { return getComputedStyle(e).display !== 'none'; });
+      var ae = document.activeElement, digitando = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+      if (document.visibilityState !== 'visible' || aberto || digitando || Date.now() - recent < 60000) { if (++tries < 40) return setTimeout(tentar, 5000); return; }
+      if (typeof toastOk === 'function') toastOk('Dados atualizados de outro aparelho.');
+      reloadSoon();
+    })();
+  }
+
+  function sync() { return pull().then(function (ch) { return push().then(function () { if (ch.length) notifyChanged(ch); return ch; }); }); }
+  function signOut() {
+    var a = auth();
+    if (a) fetch(CFG.url + '/auth/v1/logout', { method: 'POST', headers: hdr(a.access_token) }).catch(function () {});
+    saveAuth(null); rawRem.call(localStorage, 'vyra_sync'); DIRTY = []; jset('vyra_dirty', DIRTY); S.status = 'off'; emit();
+  }
+
+  // ---------- inicialização ----------
+  function start() {
+    if (auth()) { S.status = 'syncing'; emit(); vincular(); }
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && auth() && jget('vyra_sync', {}).uid) sync(); });
+    window.addEventListener('online', function () { if (auth() && jget('vyra_sync', {}).uid) sync(); });
+    setInterval(function () { if (document.visibilityState === 'visible' && auth() && jget('vyra_sync', {}).uid) sync(); }, 60000);
+  }
+  window.addEventListener('pagehide', function () { if (DIRTY.length && auth()) { try { push(); } catch (e) {} } });
+
+  window.VYRA_SYNC = {
+    cfg: CFG, state: S, auth: auth, entrar: entrar, criar: criar, recuperar: recuperar, signOut: signOut, sync: sync, start: start,
+    onChange: function (f) { listeners.push(f); },
+    setAskChoice: function (f) { askChoice = f; }, retryLink: vincular,
+    linked: function () { return !!(auth() && jget('vyra_sync', {}).uid); },
+    pendentes: function () { return DIRTY.length; },
+    _syncable: syncable, _mt: function () { return MT; }
+  };
+})();
+
+</script>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Vyra</title>
@@ -882,6 +1156,8 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
             <p id="login-erro" class="login-erro"></p>
             <button class="btn-gradient" id="login-btn" onclick="processarLogin()" data-i18n="createAccountBtn">Criar Conta e Entrar</button>
             <button class="btn-gradient" id="passkey-login-btn" type="button" onclick="loginPasskey()" style="display:none; margin-top:12px; background:transparent; border:1px solid var(--glass-border); color:var(--text-main);">🔑 Entrar com passkey</button>
+<div id="sync-login-box" style="display:none"><div class="sl-or"><span>ou</span></div><button class="sl-btn" id="sl-conta" type="button" onclick="abrirSync()">Já tenho conta no Vyra</button><p class="sl-hint">Usa o Vyra em outro aparelho? Entre na sua conta para trazer seus dados.</p></div>
+
         </div>
     </div>
 
@@ -1512,6 +1788,7 @@ html[data-theme="light"] .ic-tile { color: hsl(var(--h, 150) 60% 30%); backgroun
             </div>
             
             <div class="home-card glass" style="padding:4px 16px;"><div class="rowlink" onclick="abrirSub('tab-cfg-perfil', 4)"><span class="mv-ic"><i data-ico="user"></i></span><div class="mv-info"><div class="mv-nome">Meu perfil</div><div class="mv-sub">Foto e nome de exibição.</div></div><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirSub('tab-cfg-pers', 4)"><span class="mv-ic"><i data-ico="settings"></i></span><div class="mv-info"><div class="mv-nome">Personalização</div><div class="mv-sub">Tema e tela inicial.</div></div><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirSub('tab-cfg-notif', 4)"><span class="mv-ic"><i data-ico="bell"></i></span><div class="mv-info"><div class="mv-nome">Notificações</div><div class="mv-sub">Alertas e lembretes.</div></div><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirSub('tab-cfg-backup', 4)"><span class="mv-ic"><i data-ico="package"></i></span><div class="mv-info"><div class="mv-nome">Backup e dados</div><div class="mv-sub">Exportar, restaurar e gerenciar.</div></div><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirSub('tab-cfg-seg', 4)"><span class="mv-ic"><i data-ico="lock"></i></span><div class="mv-info"><div class="mv-nome">Segurança e privacidade</div><div class="mv-sub">Senha, PIN e bloqueio automático.</div></div><i data-ico="chevron-right"></i></div><div class="rowlink" onclick="abrirSub('tab-cfg-taxas', 4)"><span class="mv-ic"><i data-ico="bar-chart"></i></span><div class="mv-info"><div class="mv-nome">Taxas de referência</div><div class="mv-sub">CDI, Selic, IPCA e poupança.</div></div><i data-ico="chevron-right"></i></div></div>
+        <div class="home-card glass" style="padding:4px 16px;margin-top:14px;"><div class="rowlink" onclick="abrirSync()"><span class="mv-ic"><i data-ico="refresh"></i></span><div class="mv-info"><div class="mv-nome">Conta e sincronização</div><div class="mv-sub" id="sync-row-sub">Entre para sincronizar</div></div><i data-ico="chevron-right"></i></div></div>
         </section>
 
         <!-- BARRA INFERIOR -->
@@ -6758,6 +7035,110 @@ html:not([data-theme="light"]) #cat-modal .cs-sheet{background:#0b1342;border-co
   };
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('cat-modal').classList.contains('show'))fecharCatSheet();});
   window.addEventListener('load',function(){montar();});
+})();
+</script>
+<style id="sync-css">
+.sl-or{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:var(--text-muted);font-size:.78rem}.sl-or:before,.sl-or:after{content:"";flex:1;height:1px;background:var(--glass-border)}
+.sl-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 14px;border-radius:14px;border:1px solid var(--glass-border);background:rgba(255,255,255,.06);color:var(--text-main);font:inherit;font-size:.95rem;font-weight:600;cursor:pointer;margin-bottom:10px;transition:background .15s,transform .1s}
+.sl-btn:active{transform:scale(.98)}.sl-btn svg{width:18px;height:18px;flex:none}
+html[data-theme="light"] .sl-btn{background:#fff}
+
+.sl-hint{font-size:.74rem;color:var(--text-muted);text-align:center;margin:4px 6px 0;line-height:1.4}
+.sy-who{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--surface-2);margin:6px 0 14px}
+.sy-av{width:42px;height:42px;border-radius:50%;background:rgba(79,134,240,.2);display:grid;place-items:center;overflow:hidden;flex:none;color:#4f86f0;font-weight:700}.sy-av img{width:100%;height:100%;object-fit:cover}
+.sy-nm{font-weight:700;font-size:.95rem}.sy-em{font-size:.8rem;color:var(--text-muted);word-break:break-all}
+.sy-st{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--text-muted);margin:0 2px 14px}.sy-dot{width:8px;height:8px;border-radius:50%;background:#9aa3b2;flex:none}
+.sy-st.ok .sy-dot{background:#22c55e}.sy-st.syncing .sy-dot{background:#4f86f0;animation:syp 1s infinite}.sy-st.error .sy-dot{background:#ef4444}.sy-st.pending .sy-dot{background:#f59e0b}
+@keyframes syp{50%{opacity:.3}}
+.sy-txt{font-size:.86rem;color:var(--text-muted);line-height:1.5;margin:4px 2px 16px}
+.sy-act{display:flex;flex-direction:column;gap:8px}.sy-out{background:transparent!important;border:1px solid var(--glass-border)!important;color:var(--danger,#ef4444)!important;box-shadow:none!important}
+#sync-choice{z-index:2060}
+.sy-err{color:#ef4444;font-size:.82rem;min-height:1.1em;margin:0 2px 10px}.sy-ok{color:#22c55e}
+.sy-sec{background:transparent!important;border:1px solid var(--glass-border)!important;color:var(--text-main)!important;box-shadow:none!important}
+</style>
+<div id="sync-modal" class="modal-overlay sheet-ov" style="z-index:2040" onclick="if(event.target===this)fecharSync()"><div class="sheet">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><span class="sheet-ic"><i data-ico="refresh"></i></span><div class="sheet-tt"><h3>Conta e sincronização</h3><p id="sy-sub">Seus dados em todos os aparelhos</p></div><button class="btn-small outline icon-btn" onclick="fecharSync()" aria-label="Fechar"><i data-ico="x"></i></button></div>
+  <div id="sy-out">
+    <p class="sy-txt">Crie uma conta (ou entre) para guardar seus dados e abrir o Vyra em outro aparelho com tudo igual. Seu PIN, senha e Face ID continuam valendo só em cada aparelho.</p>
+    <input type="email" id="sy-email" class="fld" placeholder="E-mail" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:10px">
+    <input type="password" id="sy-senha" class="fld" placeholder="Senha da conta (mín. 6 caracteres)" autocomplete="current-password" style="margin-bottom:8px">
+    <p class="sy-err" id="sy-err"></p>
+    <div class="sy-act"><button class="btn-gradient" id="sy-b-entrar" type="button" onclick="syEntrar()">Entrar</button><button class="btn-gradient sy-sec" id="sy-b-criar" type="button" onclick="syCriar()">Criar conta</button><button class="btn-link" type="button" onclick="syEsqueci()" style="margin-top:2px">Esqueci a senha</button></div>
+    <p class="sy-txt" style="margin-top:12px">Esta senha é da conta de sincronização e é diferente da senha de desbloqueio do app.</p>
+  </div>
+  <div id="sy-in" style="display:none">
+    <div class="sy-who"><div class="sy-av" id="sy-av"></div><div><div class="sy-nm" id="sy-nm"></div><div class="sy-em" id="sy-em"></div></div></div>
+    <div class="sy-st" id="sy-st"><span class="sy-dot"></span><span id="sy-st-t">—</span></div>
+    <div class="sy-act"><button class="btn-gradient" type="button" onclick="syncAgora()">Sincronizar agora</button><button class="btn-gradient sy-out" type="button" onclick="sairSync()">Sair da conta</button></div>
+    <p class="sy-txt" style="margin-top:14px">Ao sair, os dados continuam neste aparelho, mas deixam de ser sincronizados.</p>
+  </div>
+</div></div>
+<div id="sync-choice" class="modal-overlay sheet-ov"><div class="sheet">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><span class="sheet-ic"><i data-ico="refresh"></i></span><div class="sheet-tt"><h3>Dados nos dois lugares</h3><p>Já existem dados na sua conta e neste aparelho</p></div></div>
+  <p class="sy-txt">Escolha qual versão manter. A outra será substituída. Se usar os dados da conta, uma cópia dos dados deste aparelho fica guardada no navegador por segurança.</p>
+  <div class="sy-act"><button class="btn-gradient" type="button" id="sc-cloud">Usar os dados da conta</button><button type="button" id="sc-local" class="btn-gradient sy-sec">Usar os dados deste aparelho</button><button class="btn-link" type="button" id="sc-later" style="margin-top:4px">Decidir depois</button></div>
+</div></div>
+<script id="sync-ui">
+(function(){
+  var V=window.VYRA_SYNC; if(!V) return;
+  var $=function(i){return document.getElementById(i);};
+  function ini(a){var n=(a.user.email||'?').trim();return n.charAt(0).toUpperCase();}
+  function rel(ms){if(!ms)return'nunca';var s=Math.round((Date.now()-ms)/1000);if(s<20)return'agora há pouco';if(s<3600)return'há '+Math.max(1,Math.round(s/60))+' min';if(s<86400)return'há '+Math.round(s/3600)+' h';return'há '+Math.round(s/86400)+' d';}
+  function rotulo(){
+    var a=V.auth(),s=V.state;
+    if(!a)return {c:'',t:'Entre para sincronizar',short:'Entre para sincronizar'};
+    if(s.status==='syncing')return {c:'syncing',t:'Sincronizando…',short:'Sincronizando…'};
+    if(s.status==='pending'||!V.linked())return {c:'pending',t:'Aguardando sua escolha de dados',short:'Ação necessária'};
+    if(s.status==='error')return {c:'error',t:'Sem conexão com a conta. Tentaremos de novo.'+(V.pendentes()?' ('+V.pendentes()+' alteração(ões) pendente(s))':''),short:'Pendente de envio'};
+    return {c:'ok',t:'Sincronizado '+rel(s.last)+(V.pendentes()?' · enviando alterações…':''),short:a.user.email};
+  }
+  function render(){
+    var a=V.auth(),r=rotulo();
+    var ctx=$('sync-row-sub'); if(ctx) ctx.textContent=r.short;
+    if(!$('sync-modal'))return;
+    $('sy-out').style.display=a?'none':'block'; $('sy-in').style.display=a?'block':'none';
+    if(a){
+      $('sy-nm').textContent='Minha conta'; $('sy-em').textContent=a.user.email||'';
+      $('sy-av').innerHTML=a.user.avatar?'<img alt="" referrerpolicy="no-referrer" src="'+a.user.avatar.replace(/"/g,'')+'">':ini(a);
+      var st=$('sy-st'); st.className='sy-st '+r.c; $('sy-st-t').textContent=r.t;
+    }
+    loginBox();
+  }
+  function loginBox(){
+    var b=$('sync-login-box'); if(!b)return;
+    var a=V.auth(), semSenha=!localStorage.getItem('financas_password');
+    b.style.display=(semSenha&&!a)?'block':'none';
+    if(semSenha&&a){
+      var u=$('username-input'); if(u&&!u.value) u.value=localStorage.getItem('financas_user')||'';
+      var m=$('login-msg'); if(m) m.innerText='Conectado como '+(a.user.email||'sua conta')+'. Crie uma senha para proteger este aparelho.';
+    }
+  }
+  window.abrirSync=function(){render();$('sync-modal').style.display='flex'; if(window.hydrateIcons)try{hydrateIcons();}catch(e){}};
+  function busy(on){['sy-b-entrar','sy-b-criar'].forEach(function(i){var b=$(i);if(b){b.disabled=on;b.style.opacity=on?.6:1;}});}
+  function msg(t,ok){var e=$('sy-err');e.textContent=t||'';e.className='sy-err'+(ok?' sy-ok':'');}
+  function fluxo(pr){msg('');busy(true);pr.then(function(r){
+      if(r&&r.confirmar){msg('Enviamos uma mensagem para confirmar seu e-mail. Confirme e depois toque em Entrar.',true);return;}
+      $('sy-senha').value='';render();if(typeof toastOk==='function')toastOk('Conta conectada.');
+    }).catch(function(e){msg(e.message);}).finally(function(){busy(false);});}
+  window.syEntrar=function(){fluxo(V.entrar($('sy-email').value,$('sy-senha').value));};
+  window.syCriar=function(){fluxo(V.criar($('sy-email').value,$('sy-senha').value));};
+  window.syEsqueci=function(){msg('');V.recuperar($('sy-email').value).then(function(){msg('Se este e-mail tiver conta, enviamos o link para redefinir a senha.',true);}).catch(function(e){msg(e.message);});};
+  window.fecharSync=function(){$('sync-modal').style.display='none';};
+  window.syncAgora=function(){ if(V.linked()){ V.sync().then(render);} else { V.retryLink().then(render);} };
+  window.sairSync=function(){ var f=function(){V.signOut();render();if(typeof toastOk==='function')toastOk('Você saiu da conta.');}; if(typeof confirmarApp==='function')confirmarApp('Sair da conta? Seus dados continuam neste aparelho, mas deixam de ser sincronizados.',f,'Sair'); else if(confirm('Sair da conta?'))f(); };
+  V.onChange(render);
+  V.setAskChoice(function(){return new Promise(function(res){
+    var m=$('sync-choice'); m.style.display='flex';
+    function fim(v){m.style.display='none';res(v);}
+    $('sc-cloud').onclick=function(){fim('cloud');}; $('sc-local').onclick=function(){fim('local');}; $('sc-later').onclick=function(){fim(null);};
+  });});
+  var vl=window.verificarLogin; if(typeof vl==='function'){ window.verificarLogin=function(){var r=vl.apply(this,arguments);try{loginBox();}catch(e){}return r;}; }
+  setInterval(function(){ if($('sync-modal')&&$('sync-modal').style.display==='flex')render(); },30000);
+  window.addEventListener('load',function(){
+    render(); V.start();
+  });
 })();
 </script>
 </body>
