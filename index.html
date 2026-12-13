@@ -7235,5 +7235,52 @@ html.modal-lock:not(.login-lock) body { position: fixed; left: 0; right: 0; widt
   atualizar();
 })();
 </script>
+<style id="modal-float-css">
+/* ===== Janelas flutuantes (Floating Modal): substitui o visual de bottom sheet ===== */
+:root { --mf-surface: #0b1342; --mf-pad: 16px; }
+html[data-theme="light"] { --mf-surface: #f7f8f3; }
+/* camada de fundo: escurece, desfoca levemente, acompanha o viewport visual (teclado) e bloqueia toques */
+.modal-overlay, .modal-overlay.sheet-ov, #cat-modal {
+  top: var(--vvt, 0px); height: var(--vvh, 100%);
+  align-items: center !important; justify-content: center !important; flex-direction: column;
+  padding: calc(var(--mf-pad) + env(safe-area-inset-top)) 4% calc(var(--mf-pad) + env(safe-area-inset-bottom)) !important;
+  background: rgba(3, 6, 20, .62); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+  touch-action: manipulation; overscroll-behavior: none;
+}
+html[data-theme="light"] .modal-overlay, html[data-theme="light"] .modal-overlay.sheet-ov, html[data-theme="light"] #cat-modal { background: rgba(15, 23, 42, .42); }
+/* a janela */
+.modal-overlay > .sheet, .modal-overlay > .glass, #cat-modal .cs-sheet {
+  --sheet-bg: var(--mf-surface); background: var(--mf-surface) !important;
+  width: 100%; max-width: 440px; margin: 0 auto;
+  border: 1px solid var(--glass-border) !important; border-radius: 22px !important;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .55), 0 2px 10px rgba(0, 0, 0, .25);
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  max-height: calc(var(--vvh, 100dvh) * .78) !important;
+  padding: 20px 20px 20px !important; animation: popIn .26s cubic-bezier(.16, 1, .3, 1);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}
+html[data-theme="light"] .modal-overlay > .sheet, html[data-theme="light"] .modal-overlay > .glass { box-shadow: 0 24px 60px -14px rgba(15, 23, 42, .35), 0 2px 10px rgba(15, 23, 42, .12); }
+.modal-overlay > .sheet.full { height: calc(var(--vvh, 100dvh) * .78); max-width: 480px; }
+.sheet-grab { display: none !important; }
+/* cabeçalho e ações fixos dentro da janela */
+.modal-overlay > .sheet:not(.full) > .sheet-head { position: sticky; top: -20px; z-index: 5; background: var(--mf-surface); padding: 20px 0 10px; margin: -20px 0 8px; }
+.modal-overlay > .sheet:not(.full) > .sheet-actions { position: sticky; bottom: -20px; z-index: 5; background: var(--mf-surface); padding: 10px 0 20px; margin: 0 0 -20px; }
+#cat-modal .cs-sheet { transform: scale(.96) translateY(8px); transition: transform .24s cubic-bezier(.16, 1, .3, 1), opacity .2s; animation: none; }
+#cat-modal.show .cs-sheet { transform: none; }
+@media (max-width: 520px) { .modal-overlay > .sheet, .modal-overlay > .glass, #cat-modal .cs-sheet { padding: 18px 16px 18px !important; } .modal-overlay > .sheet:not(.full) > .sheet-head { top: -18px; padding-top: 18px; margin-top: -18px; } .modal-overlay > .sheet:not(.full) > .sheet-actions { bottom: -18px; padding-bottom: 18px; margin-bottom: -18px; } }
+@media (prefers-reduced-motion: reduce) { .modal-overlay > .sheet, .modal-overlay > .glass { animation: none; } }
+</style>
+<script id="modal-float">
+/* campo em foco sempre visível dentro da janela quando o teclado abre */
+(function () {
+  function ajustar(e) {
+    var el = e.target; if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    var jan = el.closest('.modal-overlay > .sheet, .modal-overlay > .glass, #cat-modal .cs-sheet'); if (!jan) return;
+    setTimeout(function () { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 320);
+  }
+  document.addEventListener('focusin', ajustar);
+  if (window.visualViewport) visualViewport.addEventListener('resize', function () { var a = document.activeElement; if (a && a.closest && a.closest('.modal-overlay')) ajustar({ target: a }); });
+})();
+</script>
 </body>
 </html>
