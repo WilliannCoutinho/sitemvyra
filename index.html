@@ -6938,7 +6938,7 @@ async function ativarPasskey() {
     user: { id: _pkRand(16), name: nome, displayName: nome },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' },
-    attestation: 'none', timeout: 60000 } });
+    attestation: 'none', hints: ['client-device'], timeout: 60000 } });
   const spki = cred.response.getPublicKey && cred.response.getPublicKey();
   if (!spki) throw new Error('sem-chave');
   localStorage.setItem(_PK_KEY, JSON.stringify({ id: _pkEnc(cred.rawId), pk: _pkEnc(spki), rp: location.hostname, criada: Date.now() }));
@@ -6946,7 +6946,7 @@ async function ativarPasskey() {
 async function _verificarPasskey() {
   const p = _pkGet(); if (!p) throw new Error('sem-passkey');
   const challenge = _pkRand(32);
-  const a = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: _pkDec(p.id) }], userVerification: 'required', timeout: 60000 } });
+  const a = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: _pkDec(p.id), transports: ['internal'] }], userVerification: 'required', hints: ['client-device'], timeout: 60000 } });
   const r = a.response, cd = JSON.parse(new TextDecoder().decode(r.clientDataJSON)), ad = new Uint8Array(r.authenticatorData);
   if (cd.type !== 'webauthn.get' || cd.challenge !== _pkEnc(challenge) || cd.origin !== location.origin) throw new Error('invalida');
   const rpHash = await _pkSha(new TextEncoder().encode(location.hostname));
@@ -6956,6 +6956,20 @@ async function _verificarPasskey() {
   const chave = await crypto.subtle.importKey('spki', _pkDec(p.pk), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
   if (!(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, chave, _derParaRaw(new Uint8Array(r.signature)), dados))) throw new Error('invalida');
 }
+let _pkAuto = false;
+function _pkAutoTentar() {   // abre o Face ID sozinho ao entrar/bloquear (se o iOS exigir toque, o botão continua disponível)
+  try {
+    if (sessionStorage.getItem('financas_authenticated')) _pkAuto = false;
+    else if (passkeySuportado() && passkeyAtiva() && localStorage.getItem('financas_password') && !_pkAuto && document.visibilityState === 'visible') {
+      _pkAuto = true; setTimeout(() => { if (!sessionStorage.getItem('financas_authenticated')) loginPasskey(); }, 450);
+    }
+  } catch (e) {}
+}
+(function () {
+  const vl = window.verificarLogin; if (typeof vl !== 'function') return;
+  window.verificarLogin = function () { const r = vl.apply(this, arguments); _pkAutoTentar(); return r; };
+  _pkAutoTentar();
+})();
 async function loginPasskey() {
   const err = document.getElementById('login-erro');
   try {
